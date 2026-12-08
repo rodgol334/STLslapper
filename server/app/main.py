@@ -1,0 +1,357 @@
+"""STL server: upload an STL, download it again, and chat with Gemini about it.
+
+Each upload creates a session in RAM, identified by a random cookie. The first
+chat prompt analyses the STL (a geometry summary and the stress-model pipeline
+run at the same time) and gives the results to Gemini once. After that, only
+prompts are sent. A session is deleted 10 minutes after the last upload or prompt.
+
+Run from the server/ folder:   python app/main.py
+Keep to ONE worker process: sessions live in this process's memory.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import io
+import json
+import logging
+import math
+import os
+import re
+import secrets
+import struct
+import sys
+import time
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
+
+from dotenv import find_dotenv, load_dotenv
+from fastapi import Cookie, FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi.responses import FileResponse
+from google import genai
+from google.genai import types
+from pydantic import BaseModel, Field
+from pyngrok import ngrok
+
+# Import the sibling modules at startup so that `python app/main.py` and
+# `uvicorn app.main:app` both work.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mesh_utils  # noqa: E402,F401  (used by run_stress_model once written)
+import model as stress_model  # noqa: E402,F401
+import trimesh  # noqa: E402
+
+load_dotenv(find_dotenv())
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+log = logging.getLogger("stl-server")
+
+# ---------------------------------------------------------------- settings
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+NGROK_AUTHTOKEN = os.environ.get("NGROK_AUTHTOKEN")
+NGROK_DOMAIN = os.environ.get("NGROK_DOMAIN") or None
+HOST = os.environ.get("HOST", "127.0.0.1")
+PORT = int(os.environ.get("PORT", "8000"))
+
+SESSION_TTL_S = 10 * 60          # idle time before a session is erased
+UPLOAD_INTERVAL_S = 10           # one STL upload per client IP every 10 s
+CHAT_INTERVAL_S = 6              # one Gemini message per session every 6 s
+MAX_STL_BYTES = 50 * 1024 * 1024
+MAX_SESSIONS = 100               # caps total RAM use
+MAX_PROMPT_CHARS = 4000
+SWEEP_EVERY_S = 30
+COOKIE_NAME = "stl_session"
+WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
+
+SYSTEM_PROMPT = (
+    "You are an assistant that helps users understand 3D-printable parts and "
+    "where they are likely to be stressed or fail. You cannot see the STL file "
+    "itself; you are given a summary of its geometry and, when available, the "
+    "output of a stress-prediction model. Base your answers on that data and "
+    "say so when a question cannot be answered from it."
+)
+
+
+# ---------------------------------------------------------------- state
+@dataclass
+class Session:
+    stl: bytes
+    filename: str
+    last_active: float = field(default_factory=time.monotonic)
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    chat: object | None = None            # Gemini AsyncChat, created on first prompt
+    history: list[dict] = field(default_factory=list)
+
+    def touch(self) -> None:
+        self.last_active = time.monotonic()
+
+    def expired(self) -> bool:
+        return time.monotonic() - self.last_active > SESSION_TTL_S
+
+
+class RateLimiter:
+    """Allows one request per key every `interval` seconds."""
+
+    def __init__(self, interval: float) -> None:
+        self.interval = interval
+        self.last: dict[str, float] = {}
+
+    def hit(self, key: str) -> None:
+        # No await between check and update, so this is atomic under asyncio.
+        now = time.monotonic()
+        wait = self.interval - (now - self.last.get(key, -math.inf))
+        if wait > 0:
+            retry = math.ceil(wait)
+            raise HTTPException(
+                status_code=429,
+                detail=f"Too many requests. Try again in {retry} s.",
+                headers={"Retry-After": str(retry)},
+            )
+        self.last[key] = now
+
+    def prune(self) -> None:
+        cutoff = time.monotonic() - self.interval
+        for key in [k for k, t in self.last.items() if t < cutoff]:
+            del self.last[key]
+
+
+sessions: dict[str, Session] = {}
+upload_limiter = RateLimiter(UPLOAD_INTERVAL_S)
+chat_limiter = RateLimiter(CHAT_INTERVAL_S)
+gemini: genai.Client | None = None
+
+
+# ---------------------------------------------------------------- helpers
+def client_ip(request: Request) -> str:
+    # Behind ngrok every request comes from 127.0.0.1, so use the address ngrok
+    # appends to X-Forwarded-For (the last entry; earlier ones can be forged).
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[-1].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def get_session(session_id: str | None) -> Session:
+    session = sessions.get(session_id) if session_id else None
+    if session is not None and session.expired():
+        sessions.pop(session_id, None)
+        session = None
+    if session is None:
+        raise HTTPException(status_code=404, detail="No active session. Upload an STL first.")
+    return session
+
+
+async def read_capped(file: UploadFile) -> bytes:
+    chunks, total = [], 0
+    while chunk := await file.read(1024 * 1024):
+        total += len(chunk)
+        if total > MAX_STL_BYTES:
+            raise HTTPException(status_code=413, detail=f"STL is larger than {MAX_STL_BYTES // 2**20} MB.")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def safe_filename(name: str | None) -> str:
+    base = os.path.basename(name or "model.stl")
+    return re.sub(r"[^\w.\- ]", "_", base)[:100] or "model.stl"
+
+
+def looks_like_stl(data: bytes) -> bool:
+    """Cheap check run on upload, before any real parsing."""
+    if len(data) >= 84:
+        (triangle_count,) = struct.unpack_from("<I", data, 80)
+        if len(data) == 84 + 50 * triangle_count:  # binary STL
+            return True
+    return data.lstrip()[:5].lower() == b"solid"  # ASCII STL
+
+
+def describe_mesh(data: bytes) -> dict:
+    """Geometry facts for Gemini, which cannot read STL files itself."""
+    try:
+        mesh = trimesh.load(io.BytesIO(data), file_type="stl", force="mesh")
+    except Exception as exc:
+        raise ValueError(f"could not parse STL ({exc})") from exc
+    if mesh.is_empty:
+        raise ValueError("STL contains no triangles")
+
+    def rounded(values):
+        return [round(float(v), 4) for v in values]
+
+    summary = {
+        "triangles": int(len(mesh.faces)),
+        "extents": rounded(mesh.extents),
+        "surface_area": round(float(mesh.area), 4),
+        "watertight": bool(mesh.is_watertight),
+        "units_note": "STL files carry no units; values are in the file's own units (usually mm).",
+    }
+    if mesh.is_watertight:
+        summary["volume"] = round(float(mesh.volume), 4)
+    return summary
+
+
+def run_stress_model(data: bytes) -> dict | None:
+    """Transform the mesh with mesh_utils, then run the model in model.py.
+
+    TODO: wire up once both modules are written. Returning None means Gemini
+    only gets the geometry summary.
+    """
+    return None
+
+
+async def start_chat(session: Session):
+    """Analyse the STL (geometry summary and stress model in parallel) and open a Gemini chat."""
+    summary, prediction = await asyncio.gather(
+        asyncio.to_thread(describe_mesh, session.stl),
+        asyncio.to_thread(run_stress_model, session.stl),
+        return_exceptions=True,
+    )
+    if isinstance(summary, Exception):
+        raise HTTPException(status_code=422, detail=f"Could not read the STL: {summary}")
+    if isinstance(prediction, Exception):
+        log.exception("Stress model failed", exc_info=prediction)
+        prediction = None
+
+    context = f"{SYSTEM_PROMPT}\n\nFile: {session.filename}\nMesh summary:\n{json.dumps(summary, indent=2)}"
+    if prediction is not None:
+        context += f"\n\nStress model output:\n{json.dumps(prediction, indent=2, default=str)}"
+
+    return gemini.aio.chats.create(
+        model=GEMINI_MODEL,
+        config=types.GenerateContentConfig(system_instruction=context),
+    )
+
+
+# ---------------------------------------------------------------- lifecycle
+async def sweep_expired() -> None:
+    while True:
+        await asyncio.sleep(SWEEP_EVERY_S)
+        for sid in [sid for sid, s in sessions.items() if s.expired()]:
+            sessions.pop(sid, None)
+            log.info("Session expired and was erased")
+        upload_limiter.prune()
+        chat_limiter.prune()
+
+
+def open_tunnel():
+    if not NGROK_AUTHTOKEN:
+        log.warning("NGROK_AUTHTOKEN is not set; serving on %s:%d only", HOST, PORT)
+        return None
+    ngrok.set_auth_token(NGROK_AUTHTOKEN)
+    options = {"domain": NGROK_DOMAIN} if NGROK_DOMAIN else {}
+    tunnel = ngrok.connect(PORT, "http", **options)
+    log.info("ngrok public URL: %s", tunnel.public_url)
+    return tunnel
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    global gemini
+    if not GEMINI_API_KEY:
+        raise RuntimeError("GEMINI_API_KEY is not set. Copy .env.example to .env and fill it in.")
+    gemini = genai.Client(api_key=GEMINI_API_KEY)
+    sweeper = asyncio.create_task(sweep_expired())
+    tunnel = await asyncio.to_thread(open_tunnel)
+    try:
+        yield
+    finally:
+        sweeper.cancel()
+        if tunnel is not None:
+            await asyncio.to_thread(ngrok.kill)
+        sessions.clear()
+
+
+app = FastAPI(title="STL Stress Server", lifespan=lifespan)
+
+
+# ---------------------------------------------------------------- pages
+@app.get("/")
+async def home_page():
+    return FileResponse(os.path.join(WEB_DIR, "home.html"))
+
+
+@app.get("/slap")
+async def slap_page():
+    return FileResponse(os.path.join(WEB_DIR, "slap.html"))
+
+
+@app.get("/info")
+async def info_page():
+    return FileResponse(os.path.join(WEB_DIR, "info.html"))
+
+
+# ---------------------------------------------------------------- STL endpoints
+@app.post("/stl")
+async def upload_stl(
+    request: Request,
+    response: Response,
+    file: UploadFile = File(...),
+    session_id: str | None = Cookie(None, alias=COOKIE_NAME),
+):
+    upload_limiter.hit(client_ip(request))
+
+    if not (file.filename or "").lower().endswith(".stl"):
+        raise HTTPException(status_code=400, detail="Only .stl files are accepted.")
+    data = await read_capped(file)
+    if not looks_like_stl(data):
+        raise HTTPException(status_code=400, detail="File is not a valid STL.")
+
+    # A new upload replaces this client's previous session.
+    if session_id:
+        sessions.pop(session_id, None)
+    if len(sessions) >= MAX_SESSIONS:
+        raise HTTPException(status_code=503, detail="Server is busy. Try again later.")
+
+    new_id = secrets.token_urlsafe(32)  # 256 random bits: cannot be guessed
+    filename = safe_filename(file.filename)
+    sessions[new_id] = Session(stl=data, filename=filename)
+    response.set_cookie(COOKIE_NAME, new_id, httponly=True, secure=True, samesite="lax")
+    return {"filename": filename, "size_bytes": len(data), "expires_after_idle_s": SESSION_TTL_S}
+
+
+@app.get("/stl")
+async def download_stl(session_id: str | None = Cookie(None, alias=COOKIE_NAME)):
+    session = get_session(session_id)
+    return Response(
+        content=session.stl,
+        media_type="model/stl",
+        headers={"Content-Disposition": f'attachment; filename="{session.filename}"'},
+    )
+
+
+# ---------------------------------------------------------------- Gemini endpoints
+class ChatRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=MAX_PROMPT_CHARS)
+
+
+@app.post("/chat")
+async def send_prompt(body: ChatRequest, session_id: str | None = Cookie(None, alias=COOKIE_NAME)):
+    session = get_session(session_id)
+    chat_limiter.hit(session_id)
+    session.touch()  # so the sweeper can't erase it while Gemini is answering
+
+    # The lock keeps one session's messages in order; other sessions run in parallel.
+    async with session.lock:
+        if session.chat is None:
+            session.chat = await start_chat(session)
+        try:
+            reply = await session.chat.send_message(body.prompt)
+        except Exception:
+            log.exception("Gemini request failed")
+            raise HTTPException(status_code=502, detail="Gemini request failed.")
+        text = reply.text or ""
+        session.history.append({"role": "user", "text": body.prompt})
+        session.history.append({"role": "model", "text": text})
+
+    session.touch()  # restart the 10-minute timer
+    return {"reply": text, "expires_after_idle_s": SESSION_TTL_S}
+
+
+@app.get("/chat")
+async def get_history(session_id: str | None = Cookie(None, alias=COOKIE_NAME)):
+    session = get_session(session_id)
+    return {"filename": session.filename, "messages": session.history}
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host=HOST, port=PORT)

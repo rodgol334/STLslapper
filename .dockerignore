@@ -1,0 +1,4 @@
+# Secrets (API keys)
+.env
+.env.*
+!.env.example
