@@ -28,6 +28,7 @@
           where to add material, what to print it in and how to orient it.</p>
         <div class="actions">
           <a class="btn btn-primary" href="/slap">Upload an STL</a>
+          <a class="btn btn-plain" href="/analyze">Run a full analysis</a>
           <a href="#how">How it works</a>
         </div>
       </div>
@@ -93,9 +94,22 @@
       </div>
     </section>
 
+    <section class="block" id="analysis">
+      <div class="wrap">
+        <h2>Run a full analysis</h2>
+        <p class="muted" style="margin-top:-8px">For a real answer instead of a quick opinion: tell it how the part is made, mark where it's held and where it's pushed, and STL Slapper checks and simulates it.</p>
+        <ol class="steps">
+          <li><h3>Geometry checks</h3><p>Finds the weak spots in the shape itself: thin walls, small holes, sharp inside corners, overhangs and anything that's hard to print or machine.</p></li>
+          <li><h3>Stress simulation</h3><p>Click where the part is held and where the load pushes. A finite element simulation shows where the stress is highest, colours the model from blue to red, and works out the load that would break it using the material's datasheet.</p></li>
+          <li><h3>Strength estimate</h3><p>Our own AI model corrects that load for how 3D printing weakens a part (layers, infill and print direction) and gives a safety factor at your load.</p></li>
+        </ol>
+        <div class="actions"><a class="btn btn-primary" href="/analyze">Set up an analysis</a></div>
+      </div>
+    </section>
+
     <section class="block" id="how">
       <div class="wrap">
-        <h2>How it works</h2>
+        <h2>How asking a question works</h2>
         <ol class="steps">
           <li><h3>Upload the STL</h3><p>Binary or ASCII, up to 50 MB. It stays in the server's memory for 10 minutes after you stop using it, then it's deleted.</p></li>
           <li><h3>Click a spot and ask</h3><p>Rotate the model, click where you're worried, and type your question in plain English.</p></li>
@@ -114,8 +128,9 @@
         <div>
           <h2>What it can't do yet</h2>
           <ul class="plain-list">
-            <li>Our own stress model is still being trained, so answers come from Gemini reading the geometry, not a full simulation.</li>
-            <li>STL files have no units. It assumes millimetres.</li>
+            <li>Our AI strength model is an early version trained on test data and PLA only, so treat its estimate as a rough guide. The stress simulation and datasheet failure load don't depend on it.</li>
+            <li>The simulation is linear: it assumes the part doesn't bend far, and it doesn't model fatigue or impacts.</li>
+            <li>STL files have no units. Pick them when you upload; if you're not sure, it assumes millimetres.</li>
             <li>Treat the answers as advice. Test anything that holds weight or could hurt someone.</li>
           </ul>
         </div>
@@ -125,7 +140,7 @@
 
   <footer><div class="wrap">
     <span>STL Slapper, made by Hood Hackers</span>
-    <span><a href="/slap">Check a part</a><a href="/info">About</a><a href="https://github.com/rodgol334/STLslapper">GitHub</a></span>
+    <span><a href="/slap">Check a part</a><a href="/analyze">Set up an analysis</a><a href="/info">About</a><a href="https://github.com/rodgol334/STLslapper">GitHub</a></span>
   </div></footer>
 </body>
 </html>

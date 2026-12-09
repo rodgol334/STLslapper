@@ -61,7 +61,7 @@ log = logging.getLogger("stl-server")
 
 # ---------------------------------------------------------------- settings
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
 NGROK_AUTHTOKEN = os.environ.get("NGROK_AUTHTOKEN")
 NGROK_DOMAIN = os.environ.get("NGROK_DOMAIN") or None
 HOST = os.environ.get("HOST", "127.0.0.1")
