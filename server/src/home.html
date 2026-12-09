@@ -3,169 +3,128 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>STL Slapper | Find the weak spots before you print</title>
+  <title>STL Slapper: find where your part will break</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <div class="utility"><div class="wrap">
-    <a href="/info">About the team</a><a href="https://github.com/rodgol334/STLslapper">GitHub</a><a href="/slap">Launch the slapper</a>
-  </div></div>
-
-  <nav class="nav"><div class="wrap">
-    <a class="logo" href="/"><span class="logo-mark">&#9995;</span>STL Slapper</a>
-    <div class="nav-links">
-      <a href="/" class="active">Home</a>
-      <a href="/slap">Analyze an STL</a>
+  <header class="site-head"><div class="wrap">
+    <a class="brand" href="/">STL Slapper<span>.</span></a>
+    <nav class="site-nav">
+      <a href="/" aria-current="page">Home</a>
+      <a href="/slap">Check a part</a>
       <a href="/info">About</a>
-    </div>
-    <a class="btn btn-primary" href="/slap">Upload an STL</a>
-  </div></nav>
+    </nav>
+  </div></header>
 
-  <main class="wrap">
-    <div class="crumbs"><a href="/">STL Slapper</a> &rsaquo; Home</div>
+  <main>
+    <div class="intro-band"><div class="wrap intro">
+      <div>
+        <h1>Find out where your part will break before you print it.</h1>
+        <p class="lead">Upload an STL, click the spot you're worried about, and ask. STL Slapper tells you where the part is weak,
+          where to add material, what to print it in and how to orient it.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="/slap">Upload an STL</a>
+          <a href="#how">How it works</a>
+        </div>
+      </div>
 
-    <div class="promo">
-      <div><strong>Test your part before you print it.</strong> Upload an STL and get free AI feedback on where it might break.</div>
-      <a class="btn btn-primary btn-sm" href="/slap">Try it free</a>
-    </div>
+      <figure class="example">
+        <figcaption>Example of a question and the kind of answer you get</figcaption>
+        <svg viewBox="0 0 480 230" role="img" aria-label="Line drawing of an L-shaped bracket with a point marked on the inside corner">
+          <g fill="none" stroke="#16202a" stroke-width="1.6" stroke-linejoin="round">
+            <!-- base plate -->
+            <path d="M120 170 L330 120 L390 140 L180 190 Z" fill="#fff"/>
+            <path d="M180 190 L180 202 L390 152 L390 140"/>
+            <path d="M120 170 L120 182 L180 202"/>
+            <!-- upright -->
+            <path d="M120 170 L120 50 L180 70 L180 190" fill="#fff"/>
+            <path d="M120 50 L135 46 L195 66 L180 70"/>
+            <path d="M195 66 L195 186 L180 190"/>
+            <!-- mounting holes -->
+            <ellipse cx="290" cy="150" rx="13" ry="5"/>
+            <ellipse cx="345" cy="137" rx="13" ry="5"/>
+          </g>
+          <!-- picked point -->
+          <circle cx="184" cy="184" r="6" fill="#e8492b"/>
+          <path d="M190 180 L250 100 L300 100" fill="none" stroke="#e8492b" stroke-width="1.4"/>
+          <text x="304" y="104" font-family="Archivo, Arial, sans-serif" font-size="14" fill="#16202a">picked point</text>
+        </svg>
+        <p class="q"><span class="who">You, at the picked point</span>Can it hold 5 kg here?</p>
+        <p class="a"><span class="who">STL Slapper</span>Probably not as drawn. The load bends the plate right at the inside corner,
+          and that sharp corner is where it will crack. Add a fillet there or a rib along the back, and print it on its side
+          so the layers don't split along the bend.</p>
+      </figure>
+    </div></div>
 
-    <section class="hero">
-      <div class="eyebrow">AI structural feedback for 3D models</div>
-      <h1>Find the weak spots in your STL before it breaks</h1>
-      <p class="lead">STL Slapper looks over your 3D model, points out where it is likely to fail, and tells you how to make it stronger:
-        where to add material, which material to use, and the best way to make it.</p>
-      <div class="actions">
-        <a class="btn btn-primary" href="/slap">Slap an STL</a>
-        <a class="btn btn-outline" href="#how">See how it works</a>
+    <section class="block">
+      <div class="wrap">
+        <h2>What you can ask it</h2>
+        <p class="muted" style="margin-top:-8px">Pick one to start with that question, or type your own once your STL is uploaded.</p>
+        <div class="ask-grid">
+          <a class="ask" href="/slap?q=Where%20are%20the%20weak%20spots%20on%20this%20part%3F">
+            <div class="icon bg-orange"><svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="14" width="40" height="24"/><path d="M24 14 L28 22 L22 28 L27 38"/></svg></div>
+            <div class="body"><h3>Find the weak spots</h3><p>Thin walls, sharp inside corners and long spans that are likely to crack or bend.</p><span class="go fg-orange">Ask this &rarr;</span></div>
+          </a>
+          <a class="ask" href="/slap?q=Where%20should%20I%20add%20material%20to%20make%20this%20stronger%3F">
+            <div class="icon bg-blue"><svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 44 H44 V38 H14 V8 H8 Z"/><path d="M14 38 L30 38 L14 22"/></svg></div>
+            <div class="body"><h3>Where to add strength</h3><p>Where a fillet, rib, gusset or thicker wall would help most.</p><span class="go fg-blue">Ask this &rarr;</span></div>
+          </a>
+          <a class="ask" href="/slap?q=What%20is%20the%20best%20material%20for%20this%20part%2C%20and%20why%3F">
+            <div class="icon bg-green"><svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="26" cy="26" r="18"/><circle cx="26" cy="26" r="6"/><path d="M26 8 V20 M26 32 V44"/></svg></div>
+            <div class="body"><h3>Best material</h3><p>PLA, PETG, ABS, nylon or metal, picked for how the part is loaded.</p><span class="go fg-green">Ask this &rarr;</span></div>
+          </a>
+          <a class="ask" href="/slap?q=What%20is%20the%20best%20way%20to%20manufacture%20this%20part%3F%20Include%20print%20orientation%20if%203D%20printing.">
+            <div class="icon bg-amber"><svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8 H34 V18 L28 26 H24 L18 18 Z"/><path d="M10 34 H42 M10 40 H42 M10 46 H42"/></svg></div>
+            <div class="body"><h3>Best way to make it</h3><p>FDM, resin, CNC or moulding, with print orientation and infill.</p><span class="go fg-amber">Ask this &rarr;</span></div>
+          </a>
+          <a class="ask" href="/slap?q=Can%20it%20reasonably%20hold%205%20kg%20here%3F">
+            <div class="icon bg-teal"><svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 40 L26 46 L46 40 L26 34 Z"/><path d="M26 30 V12"/><circle cx="26" cy="10" r="4" fill="currentColor"/></svg></div>
+            <div class="body"><h3>Can it hold this here?</h3><p>Click a spot on the model and ask about a load right there.</p><span class="go fg-teal">Ask this &rarr;</span></div>
+          </a>
+          <a class="ask" href="/slap?q=What%20specific%20changes%20should%20I%20make%20to%20this%20STL%20to%20make%20it%20stronger%3F">
+            <div class="icon bg-ink"><svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 42 H42"/><rect x="14" y="30" width="6" height="12"/><rect x="23" y="22" width="6" height="20"/><rect x="32" y="12" width="6" height="30"/></svg></div>
+            <div class="body"><h3>How to make it stronger</h3><p>Specific changes to the STL, step by step, in plain language.</p><span class="go fg-ink">Ask this &rarr;</span></div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="how">
+      <div class="wrap">
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li><h3>Upload the STL</h3><p>Binary or ASCII, up to 50 MB. It stays in the server's memory for 10 minutes after you stop using it, then it's deleted.</p></li>
+          <li><h3>Click a spot and ask</h3><p>Rotate the model, click where you're worried, and type your question in plain English.</p></li>
+          <li><h3>Read the answer</h3><p>Gemini gets the part's size, surface area, volume and triangle count along with your question, and explains what it thinks and why.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="wrap two-col">
+        <div>
+          <h2>Who it's for</h2>
+          <p class="muted">People who design and print parts but aren't structural engineers: students, robotics teams and hobbyists.
+            You don't need to know what a von Mises stress is to use it.</p>
+        </div>
+        <div>
+          <h2>What it can't do yet</h2>
+          <ul class="plain-list">
+            <li>Our own stress model is still being trained, so answers come from Gemini reading the geometry, not a full simulation.</li>
+            <li>STL files have no units. It assumes millimetres.</li>
+            <li>Treat the answers as advice. Test anything that holds weight or could hurt someone.</li>
+          </ul>
+        </div>
       </div>
     </section>
   </main>
 
-  <section class="section" id="features">
-    <div class="wrap">
-      <div class="results-bar"><span>6 of 6 things STL Slapper does for you</span><span>Sort by: Most useful</span></div>
-      <div class="market">
-        <aside class="filters">
-          <h4>Feedback types</h4>
-          <label><input type="checkbox" checked> Weak spots</label>
-          <label><input type="checkbox" checked> Reinforcement</label>
-          <label><input type="checkbox" checked> Materials</label>
-          <label><input type="checkbox" checked> Manufacturing</label>
-          <h4>Works with</h4>
-          <label><input type="checkbox" checked> Binary STL</label>
-          <label><input type="checkbox" checked> ASCII STL</label>
-          <h4>Price</h4>
-          <label><input type="radio" name="p" checked> Free</label>
-          <h4>Who it's for</h4>
-          <label><input type="checkbox" checked> Engineers</label>
-          <label><input type="checkbox" checked> Makers who aren't engineers</label>
-        </aside>
-
-        <div class="grid">
-          <article class="card">
-            <div class="thumb t1">&#9888;</div>
-            <div class="body">
-              <h4>Weak spot finder</h4>
-              <span class="by">By STL Slapper</span>
-              <span class="tag">Analysis</span>
-              <ul><li>Flags thin walls and sharp corners</li><li>Highlights stress concentrations</li></ul>
-              <div class="meta"><span class="price">Free</span><span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span></div>
-            </div>
-          </article>
-          <article class="card">
-            <div class="thumb t2">&#9881;</div>
-            <div class="body">
-              <h4>Where to add strength</h4>
-              <span class="by">By STL Slapper</span>
-              <span class="tag">Design</span>
-              <ul><li>Fillets, ribs and gussets</li><li>Wall thickness suggestions</li></ul>
-              <div class="meta"><span class="price">Free</span><span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span></div>
-            </div>
-          </article>
-          <article class="card">
-            <div class="thumb t3">&#9672;</div>
-            <div class="body">
-              <h4>Material picker</h4>
-              <span class="by">By STL Slapper</span>
-              <span class="tag">Materials</span>
-              <ul><li>PLA, PETG, ABS, nylon, metals</li><li>Matched to how the part is loaded</li></ul>
-              <div class="meta"><span class="price">Free</span><span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span></div>
-            </div>
-          </article>
-          <article class="card">
-            <div class="thumb t4">&#9874;</div>
-            <div class="body">
-              <h4>Best way to make it</h4>
-              <span class="by">By STL Slapper</span>
-              <span class="tag">Manufacturing</span>
-              <ul><li>FDM, resin, CNC or injection moulding</li><li>Print orientation and infill tips</li></ul>
-              <div class="meta"><span class="price">Free</span><span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span></div>
-            </div>
-          </article>
-          <article class="card">
-            <div class="thumb t5">&#128172;</div>
-            <div class="body">
-              <h4>Point and ask</h4>
-              <span class="by">By STL Slapper</span>
-              <span class="tag">AI chat</span>
-              <ul><li>Click any spot on your model</li><li>Ask "can it hold 5 kg here?"</li></ul>
-              <div class="meta"><span class="price">Free</span><span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span></div>
-            </div>
-          </article>
-          <article class="card">
-            <div class="thumb t6">&#10024;</div>
-            <div class="body">
-              <h4>Make it stronger</h4>
-              <span class="by">By STL Slapper</span>
-              <span class="tag">Redesign</span>
-              <ul><li>Step-by-step changes to your STL</li><li>Explained in plain language</li></ul>
-              <div class="meta"><span class="price">Free</span><span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span></div>
-            </div>
-          </article>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section alt" id="how">
-    <div class="wrap">
-      <div class="section-head">
-        <div><div class="eyebrow">How it works</div><h2>Three steps to a stronger part</h2></div>
-        <a href="/slap">Start now &rarr;</a>
-      </div>
-      <div class="collections">
-        <div class="collection"><div class="num">1</div><h3>Upload your STL</h3>
-          <p>Drop in any binary or ASCII STL up to 50 MB. It stays in memory for 10 minutes and is never saved.</p></div>
-        <div class="collection"><div class="num">2</div><h3>We slap it</h3>
-          <p>Our stress model and the geometry check go over the mesh to find thin, weak and overloaded areas.</p></div>
-        <div class="collection"><div class="num">3</div><h3>Ask anything</h3>
-          <p>Click a spot on the model and ask the AI what will happen there, and how to fix it.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="wrap">
-      <div class="cta">
-        <div><h2>Ready to find out where it breaks?</h2><p>It's free, and you don't need to be an engineer.</p></div>
-        <a class="btn btn-primary" href="/slap">Upload an STL</a>
-      </div>
-    </div>
-  </section>
-
-  <footer>
-    <div class="wrap">
-      <div class="cols">
-        <div><a class="logo" href="/"><span class="logo-mark">&#9995;</span>STL Slapper</a>
-          <p>AI structural feedback for 3D models. Built by Hood Hackers.</p></div>
-        <div><h5>Product</h5><a href="/slap">Analyze an STL</a><a href="/#features">Features</a><a href="/#how">How it works</a></div>
-        <div><h5>Team</h5><a href="/info">About us</a><a href="/info#mission">Mission</a></div>
-        <div><h5>Code</h5><a href="https://github.com/rodgol334/STLslapper">GitHub</a></div>
-      </div>
-      <div class="legal"><span>&copy; 2026 Hood Hackers</span><span>Feedback is AI-generated. Always test critical parts.</span></div>
-    </div>
-  </footer>
+  <footer><div class="wrap">
+    <span>STL Slapper, made by Hood Hackers</span>
+    <span><a href="/slap">Check a part</a><a href="/info">About</a><a href="https://github.com/rodgol334/STLslapper">GitHub</a></span>
+  </div></footer>
 </body>
 </html>
