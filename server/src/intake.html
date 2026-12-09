@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Set up an analysis | STL Slapper</title>
+  <title>Analyze a part | STL Slapper</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -21,13 +21,13 @@
     <nav class="site-nav">
       <a href="/">Home</a>
       <a href="/slap">Check a part</a>
-      <a href="/analyze" aria-current="page">Set up an analysis</a>
+      <a class="nav-cta" href="/analyze" aria-current="page">Analyze a part</a>
       <a href="/info">About</a>
     </nav>
   </div></header>
 
   <div class="title-band"><div class="wrap page-title">
-    <h1 style="font-size: 36px">Set up an analysis</h1>
+    <h1 style="font-size: 36px">Analyze a part</h1>
     <p>Upload a part, tell us what it has to do, and mark where it is held and where it is pushed. If you don't know an answer, say so: we'll tell you what that leaves out instead of guessing.</p>
   </div></div>
 
@@ -56,7 +56,7 @@
             <span>Click the model to add:</span>
             <button class="btn btn-plain btn-sm" id="mode-support" aria-pressed="false" disabled>Where it's held</button>
             <button class="btn btn-plain btn-sm" id="mode-load" aria-pressed="false" disabled>Where it's pushed</button>
-            <label for="pick-radius">patch radius</label>
+            <label for="pick-radius">Patch radius</label>
             <input type="number" id="pick-radius" min="0.1" step="0.5" value="5"> <span class="unit-label">mm</span>
           </div>
           <ul class="bc-list" id="bc-list"></ul>
@@ -146,9 +146,9 @@
 
           <div class="q">
             <div class="q-label"><span class="num">5</span>Where is it held, and where is it pushed or pulled?</div>
-            <p class="hint" style="margin-top:0">Use the two buttons under the model, then click the part. Each load gets a force and a direction in the list there. Not sure how hard? Try a preset:</p>
+            <p class="hint" style="margin-top:0">Use the two buttons under the model, then click the part. Each load gets a force and a direction in the list under the model. Not sure how hard it's pushed? Pick a typical load:</p>
             <div class="row" style="margin-top:6px">
-              <select id="preset"><option value="">Presets (labelled as assumptions)</option></select>
+              <select id="preset"><option value="">Pick a typical load (marked as an assumption)</option></select>
             </div>
           </div>
 
@@ -246,15 +246,15 @@
       fill($("fdm-printer"), options.printers);
       const mat = $("q-material");
       fill(mat, [{ id: "none", label: "No preference" }], (x) => x.id);
-      fill(mat, options.material_families, (f) => "family:" + f, (f) => f);
+      fill(mat, options.material_families, (f) => "family:" + f, (f) => MATERIAL_NAMES[f] || f);
       fill($("preset"), options.load_presets, (p) => p.id, (p) => `${p.label} (${p.newtons} N)`);
       const rank = $("rank");
       for (const p of options.priorities) {
         const li = document.createElement("li");
         li.dataset.id = p.id;
         const span = document.createElement("span"); span.textContent = p.label;
-        const up = document.createElement("button"); up.type = "button"; up.textContent = "up"; up.setAttribute("aria-label", "Move " + p.label + " up");
-        const dn = document.createElement("button"); dn.type = "button"; dn.textContent = "down"; dn.setAttribute("aria-label", "Move " + p.label + " down");
+        const up = document.createElement("button"); up.type = "button"; up.textContent = "↑"; up.setAttribute("aria-label", "Move " + p.label + " up");
+        const dn = document.createElement("button"); dn.type = "button"; dn.textContent = "↓"; dn.setAttribute("aria-label", "Move " + p.label + " down");
         up.onclick = () => li.previousElementSibling && rank.insertBefore(li, li.previousElementSibling);
         dn.onclick = () => li.nextElementSibling && rank.insertBefore(li.nextElementSibling, li);
         li.append(span, up, dn);
@@ -581,6 +581,12 @@
     };
 
     // ---------- results
+    const MATERIAL_NAMES = {
+      PLA: "PLA", PETG: "PETG", ABS: "ABS", ASA: "ASA", PC: "Polycarbonate (PC)", TPU: "TPU (flexible)", PA: "Nylon (PA)",
+      "PLA-CF": "PLA with carbon fibre", "PETG-CF": "PETG with carbon fibre", "PA-CF": "Nylon with carbon fibre",
+      resin_standard: "Standard resin", resin_tough: "Tough resin", Al6061: "Aluminium 6061", steel_mild: "Mild steel",
+      SS304: "Stainless steel 304", PP: "Polypropylene (PP)", other: "Something else",
+    };
     const WORKFLOWS = {
       A: "Process chosen: we'll rank materials for it.", B: "Material chosen: we'll rank ways to make it.",
       C: "Process and material chosen: we'll check the pair.", D: "Nothing chosen: we'll rank material and process pairs.",
@@ -605,10 +611,10 @@
       const g = report;
       const vol = g.volume_mm3 != null ? `, volume ${(g.volume_mm3 / 1000).toFixed(2)} cm³` : "";
       const wall = g.median_wall_mm != null ? `, typical wall ${g.median_wall_mm.toFixed(2)} mm` : "";
-      $("summary").textContent = `Workflow ${saved.workflow}: ${WORKFLOWS[saved.workflow]} ` +
+      $("summary").textContent = `${WORKFLOWS[saved.workflow]} ` +
         `Part is ${g.extents_mm.x.toFixed(1)} × ${g.extents_mm.y.toFixed(1)} × ${g.extents_mm.z.toFixed(1)} mm${vol}${wall}. ` +
         (saved.can_run_fea ? "Everything the stress analysis needs is filled in." : "");
-      setState("results-state", `${g.findings.length} findings in ${g.elapsed_s.toFixed(1)} s`);
+      setState("results-state", `${g.findings.length} ${g.findings.length === 1 ? "finding" : "findings"} in ${g.elapsed_s.toFixed(1)} s`);
       const gaps = $("gaps"); gaps.replaceChildren();
       for (const gap of saved.gaps) {
         if (!gap.withheld.length && gap.field !== "operating_temperature") continue;
