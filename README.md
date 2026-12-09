@@ -33,6 +33,7 @@ Upload an STL, then ask Gemini questions about the part. The server runs in Dock
 | `GET` | `/` | `server/src/home.html` |
 | `GET` | `/slap` | `server/src/slap.html` |
 | `GET` | `/info` | `server/src/info.html` |
+| `GET` | `/static/...` | Files in `server/src/`, e.g. `/static/style.css` |
 
 ### STL
 
@@ -101,7 +102,7 @@ server/
 │   ├── main.py         # server: endpoints, sessions, Gemini, ngrok
 │   ├── mesh_utils.py   # mesh transforms for the stress model (not written yet)
 │   └── model.py        # PyTorch stress model (not written yet)
-└── src/                # HTML pages
+└── src/                # HTML pages and style.css (home, slap = upload + 3D viewer + chat, info = about)
 docker-compose.yml
 .env.example
 ```

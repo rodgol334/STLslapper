@@ -1,5 +1,297 @@
 <!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><title>slap</title></head>
-<body>slap</body>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analyze an STL | STL Slapper</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <nav class="nav"><div class="wrap">
+    <a class="logo" href="/"><span class="logo-mark">&#9995;</span>STL Slapper</a>
+    <div class="nav-links">
+      <a href="/">Home</a>
+      <a href="/slap" class="active">Analyze an STL</a>
+      <a href="/info">About</a>
+    </div>
+    <a class="btn btn-outline" href="/info">Meet the team</a>
+  </div></nav>
+
+  <main class="wrap">
+    <div class="crumbs"><a href="/">STL Slapper</a> &rsaquo; Analyze an STL</div>
+    <section class="hero" style="padding: 24px 0 0">
+      <h1 style="font-size: 36px">Slap your STL</h1>
+      <p class="lead" style="margin-bottom: 0">Upload a model, click any spot on it, and ask the AI what will happen there.</p>
+    </section>
+
+    <div class="workspace">
+      <!-- 3D viewer -->
+      <div class="panel">
+        <div class="panel-head">
+          <h3 id="file-name">No file yet</h3>
+          <div style="display:flex; gap:8px">
+            <button class="btn btn-outline btn-sm" id="reset-view" disabled>Reset view</button>
+            <button class="btn btn-primary btn-sm" id="pick-file">Upload STL</button>
+          </div>
+        </div>
+        <div class="viewer" id="viewer">
+          <label class="dropzone" id="dropzone">
+            <div>
+              <div class="icon">&#128228;</div>
+              <strong>Drop an STL here</strong>
+              or click to choose a file (binary or ASCII, up to 50 MB)
+            </div>
+          </label>
+          <div class="viewer-hint" id="viewer-hint" hidden>Drag to rotate &middot; scroll to zoom &middot; click the model to pick a point</div>
+        </div>
+        <div class="stats">
+          <div>Triangles<b id="s-tris">&ndash;</b></div>
+          <div>Size (X &times; Y &times; Z)<b id="s-size">&ndash;</b></div>
+          <div>File size<b id="s-bytes">&ndash;</b></div>
+          <div>Session<b id="s-session">&ndash;</b></div>
+        </div>
+        <input type="file" id="file-input" accept=".stl" hidden>
+      </div>
+
+      <!-- AI chat -->
+      <div class="panel chat">
+        <div class="panel-head"><h3>Ask the AI</h3><span class="tag" id="chat-state">Waiting for STL</span></div>
+        <div class="chat-log" id="chat-log">
+          <div class="msg system">Upload an STL to start. Then click a spot on the model and ask a question about it.</div>
+        </div>
+        <div class="point-pill" id="point-pill"><span id="point-text"></span><button id="clear-point" title="Clear point">&times;</button></div>
+        <div class="chips">
+          <button class="chip" data-q="Where are the weak spots on this part?">Weak spots?</button>
+          <button class="chip" data-q="Where should I add material to make this stronger?">Where to add strength?</button>
+          <button class="chip" data-q="What is the best material for this part, and why?">Best material?</button>
+          <button class="chip" data-q="What is the best way to manufacture this part? Include print orientation if 3D printing.">Best way to make it?</button>
+          <button class="chip" data-q="Can it reasonably hold 5 kg here?">Hold 5 kg here?</button>
+        </div>
+        <form class="chat-form" id="chat-form">
+          <textarea id="prompt" placeholder="Ask about your part..." maxlength="3500" disabled></textarea>
+          <button class="btn btn-primary" id="send" disabled>Send</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel model-status">
+      <div class="panel-head"><h3>What's running on your part</h3></div>
+      <div class="status-row"><span class="dot live"></span><div><b>Geometry check</b><br>Size, triangle count, surface area, volume and whether the mesh is watertight.</div></div>
+      <div class="status-row"><span class="dot live"></span><div><b>AI feedback</b><br>Answers questions about weak spots, reinforcement, materials and manufacturing.</div></div>
+      <div class="status-row"><span class="dot soon"></span><div><b>Stress model (in training)</b><br>Our own model that predicts where the part is under the most stress. When it's ready, it will colour the model as a heat map here.</div></div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="cols">
+        <div><a class="logo" href="/"><span class="logo-mark">&#9995;</span>STL Slapper</a>
+          <p>AI structural feedback for 3D models. Built by Hood Hackers.</p></div>
+        <div><h5>Product</h5><a href="/slap">Analyze an STL</a><a href="/#features">Features</a><a href="/#how">How it works</a></div>
+        <div><h5>Team</h5><a href="/info">About us</a><a href="/info#mission">Mission</a></div>
+        <div><h5>Code</h5><a href="https://github.com/rodgol334/STLslapper">GitHub</a></div>
+      </div>
+      <div class="legal"><span>&copy; 2026 Hood Hackers</span><span>Your STL is kept in memory for 10 idle minutes, then erased.</span></div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { STLLoader } from "three/addons/loaders/STLLoader.js";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    const $ = (id) => document.getElementById(id);
+    const viewer = $("viewer"), dropzone = $("dropzone"), fileInput = $("file-input");
+    const log = $("chat-log"), promptBox = $("prompt"), sendBtn = $("send");
+
+    // ---------- three.js scene
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(window.devicePixelRatio);
+    viewer.prepend(renderer.domElement);
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 10000);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.4));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+    sun.position.set(1, 2, 1.5);
+    scene.add(sun);
+
+    let mesh = null, marker = null, grid = null, homeView = null, picked = null;
+
+    function resize() {
+      const w = viewer.clientWidth, h = viewer.clientHeight;
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    new ResizeObserver(resize).observe(viewer);
+    resize();
+    (function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+
+    function showMesh(buffer) {
+      const geometry = new STLLoader().parse(buffer);
+      geometry.computeVertexNormals();
+      geometry.computeBoundingBox();
+      // STL files are usually Z-up; rotate so the part sits upright in the Y-up viewer.
+      geometry.rotateX(-Math.PI / 2);
+      geometry.computeBoundingBox();
+      const box = geometry.boundingBox, size = new THREE.Vector3(), center = new THREE.Vector3();
+      box.getSize(size); box.getCenter(center);
+      geometry.userData.offset = new THREE.Vector3(center.x, box.min.y, center.z);
+      geometry.translate(-center.x, -box.min.y, -center.z);
+
+      if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); }
+      if (grid) scene.remove(grid);
+      clearPoint();
+      mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0xa9bccf, metalness: 0.05, roughness: 0.6 }));
+      scene.add(mesh);
+
+      const radius = Math.max(size.x, size.y, size.z) || 1;
+      grid = new THREE.GridHelper(radius * 3, 20, 0xff5c35, 0xc9d4df);
+      scene.add(grid);
+      homeView = { pos: new THREE.Vector3(radius * 1.4, radius * 1.1, radius * 1.6), target: new THREE.Vector3(0, size.y / 2, 0) };
+      resetView();
+      marker = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.02, 16, 16), new THREE.MeshBasicMaterial({ color: 0xff5c35 }));
+      marker.visible = false;
+      scene.add(marker);
+
+      // stats (in the STL's own axes, before the display rotation)
+      $("s-tris").textContent = (geometry.attributes.position.count / 3).toLocaleString();
+      $("s-size").textContent = [size.x, size.z, size.y].map((v) => v.toFixed(1)).join(" × ");
+      dropzone.hidden = true;
+      $("viewer-hint").hidden = false;
+      $("reset-view").disabled = false;
+    }
+
+    function resetView() {
+      if (!homeView) return;
+      camera.position.copy(homeView.pos);
+      controls.target.copy(homeView.target);
+      camera.near = homeView.pos.length() / 1000; camera.far = homeView.pos.length() * 100;
+      camera.updateProjectionMatrix();
+    }
+    $("reset-view").onclick = resetView;
+
+    // ---------- point picking (click without dragging)
+    const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+    let downAt = null;
+    renderer.domElement.addEventListener("pointerdown", (e) => { downAt = [e.clientX, e.clientY]; });
+    renderer.domElement.addEventListener("pointerup", (e) => {
+      if (!mesh || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
+      const r = renderer.domElement.getBoundingClientRect();
+      mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(mouse, camera);
+      const hit = ray.intersectObject(mesh)[0];
+      if (!hit) return;
+      marker.position.copy(hit.point);
+      marker.visible = true;
+      // Convert back to the STL's own coordinates (undo the display rotation and offset).
+      const p = hit.point.clone().add(mesh.geometry.userData.offset);
+      picked = { x: p.x, y: -p.z, z: p.y, nx: hit.face.normal.x, ny: -hit.face.normal.z, nz: hit.face.normal.y };
+      $("point-text").textContent = `Point picked at (${picked.x.toFixed(1)}, ${picked.y.toFixed(1)}, ${picked.z.toFixed(1)}). Your next question is about this spot.`;
+      $("point-pill").classList.add("show");
+    });
+    function clearPoint() {
+      picked = null;
+      if (marker) marker.visible = false;
+      $("point-pill").classList.remove("show");
+    }
+    $("clear-point").onclick = clearPoint;
+
+    // ---------- upload
+    function fmtBytes(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : (n / 1024).toFixed(0) + " KB"; }
+
+    async function errorText(res) {
+      try { const j = await res.json(); return typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); }
+      catch { return `${res.status} ${res.statusText}`; }
+    }
+
+    async function upload(file) {
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith(".stl")) { addMsg("system", "That isn't an .stl file."); return; }
+      const buffer = await file.arrayBuffer();
+      try { showMesh(buffer); } catch (err) { addMsg("system", "Couldn't read that STL in the browser: " + err.message); return; }
+      $("file-name").textContent = file.name;
+      $("s-bytes").textContent = fmtBytes(file.size);
+      $("s-session").textContent = "Uploading…";
+      setChat(false, "Uploading");
+
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch("/stl", { method: "POST", body: form });
+      if (!res.ok) {
+        $("s-session").textContent = "Not started";
+        setChat(false, "Upload failed");
+        addMsg("system", "Upload failed: " + await errorText(res));
+        return;
+      }
+      const info = await res.json();
+      log.innerHTML = "";
+      addMsg("system", `${info.filename} uploaded. It stays on the server for ${info.expires_after_idle_s / 60} idle minutes. Ask away!`);
+      $("s-session").textContent = "Active";
+      setChat(true, "Ready");
+    }
+    $("pick-file").onclick = () => fileInput.click();
+    dropzone.onclick = () => fileInput.click();
+    fileInput.onchange = () => upload(fileInput.files[0]);
+    viewer.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("drag"); });
+    viewer.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+    viewer.addEventListener("drop", (e) => { e.preventDefault(); dropzone.classList.remove("drag"); upload(e.dataTransfer.files[0]); });
+
+    // ---------- chat
+    function addMsg(role, text) {
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+      div.textContent = text;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+      return div;
+    }
+    function setChat(enabled, label) {
+      promptBox.disabled = sendBtn.disabled = !enabled;
+      $("chat-state").textContent = label;
+    }
+
+    async function send(question) {
+      question = question.trim();
+      if (!question || sendBtn.disabled) return;
+      let prompt = question;
+      if (picked) {
+        const f = (v) => v.toFixed(2);
+        prompt = `[The user clicked a point on the model at (${f(picked.x)}, ${f(picked.y)}, ${f(picked.z)}) in the STL's own units, ` +
+                 `on a surface facing (${f(picked.nx)}, ${f(picked.ny)}, ${f(picked.nz)}). The question is about that spot.]\n\n${question}`;
+      }
+      addMsg("user", picked ? `📍 ${question}` : question);
+      promptBox.value = "";
+      setChat(false, "Thinking…");
+      const thinking = addMsg("model", "Slapping your STL…");
+      try {
+        const res = await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt }) });
+        if (res.status === 404) {
+          thinking.remove();
+          addMsg("system", "Your session expired. Upload the STL again to keep going.");
+          $("s-session").textContent = "Expired";
+          setChat(false, "Session expired");
+          return;
+        }
+        thinking.textContent = res.ok ? (await res.json()).reply : "Error: " + await errorText(res);
+      } catch (err) {
+        thinking.textContent = "Couldn't reach the server: " + err.message;
+      }
+      setChat(true, "Ready");
+    }
+    $("chat-form").onsubmit = (e) => { e.preventDefault(); send(promptBox.value); };
+    promptBox.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(promptBox.value); } });
+    document.querySelectorAll(".chip").forEach((c) => c.onclick = () => send(c.dataset.q));
+  </script>
+</body>
 </html>
