@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Analyze an STL | STL Slapper</title>
+  <title>Check a part | STL Slapper</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
   <script type="importmap">
     { "imports": {
@@ -15,93 +16,83 @@
   </script>
 </head>
 <body>
-  <nav class="nav"><div class="wrap">
-    <a class="logo" href="/"><span class="logo-mark">&#9995;</span>STL Slapper</a>
-    <div class="nav-links">
+  <header class="site-head"><div class="wrap">
+    <a class="brand" href="/">STL Slapper<span>.</span></a>
+    <nav class="site-nav">
       <a href="/">Home</a>
-      <a href="/slap" class="active">Analyze an STL</a>
+      <a href="/slap" aria-current="page">Check a part</a>
       <a href="/info">About</a>
-    </div>
-    <a class="btn btn-outline" href="/info">Meet the team</a>
-  </div></nav>
+    </nav>
+  </div></header>
+
+  <div class="title-band"><div class="wrap page-title">
+    <h1 style="font-size: 36px">Check a part</h1>
+    <p>Upload an STL. Click a spot on the model to ask about that spot, or just ask about the whole part.</p>
+  </div></div>
 
   <main class="wrap">
-    <div class="crumbs"><a href="/">STL Slapper</a> &rsaquo; Analyze an STL</div>
-    <section class="hero" style="padding: 24px 0 0">
-      <h1 style="font-size: 36px">Slap your STL</h1>
-      <p class="lead" style="margin-bottom: 0">Upload a model, click any spot on it, and ask the AI what will happen there.</p>
-    </section>
 
     <div class="workspace">
-      <!-- 3D viewer -->
-      <div class="panel">
+      <section class="panel" aria-label="3D view">
         <div class="panel-head">
           <h3 id="file-name">No file yet</h3>
           <div style="display:flex; gap:8px">
-            <button class="btn btn-outline btn-sm" id="reset-view" disabled>Reset view</button>
-            <button class="btn btn-primary btn-sm" id="pick-file">Upload STL</button>
+            <button class="btn btn-plain btn-sm" id="reset-view" disabled>Reset view</button>
+            <button class="btn btn-plain btn-sm" id="pick-file">Choose file</button>
           </div>
         </div>
         <div class="viewer" id="viewer">
           <label class="dropzone" id="dropzone">
             <div>
-              <div class="icon">&#128228;</div>
               <strong>Drop an STL here</strong>
-              or click to choose a file (binary or ASCII, up to 50 MB)
+              or click to choose one. Binary or ASCII, up to 50 MB.
             </div>
           </label>
-          <div class="viewer-hint" id="viewer-hint" hidden>Drag to rotate &middot; scroll to zoom &middot; click the model to pick a point</div>
+          <div class="viewer-hint" id="viewer-hint" hidden>Drag to rotate, scroll to zoom, click the part to pick a spot</div>
         </div>
-        <div class="stats">
-          <div>Triangles<b id="s-tris">&ndash;</b></div>
-          <div>Size (X &times; Y &times; Z)<b id="s-size">&ndash;</b></div>
-          <div>File size<b id="s-bytes">&ndash;</b></div>
-          <div>Session<b id="s-session">&ndash;</b></div>
-        </div>
+        <dl class="stats">
+          <div><dt>Triangles</dt><dd id="s-tris">&ndash;</dd></div>
+          <div><dt>Size X &times; Y &times; Z (mm)</dt><dd id="s-size">&ndash;</dd></div>
+          <div><dt>File size</dt><dd id="s-bytes">&ndash;</dd></div>
+          <div><dt>Session</dt><dd id="s-session">&ndash;</dd></div>
+        </dl>
         <input type="file" id="file-input" accept=".stl" hidden>
-      </div>
+      </section>
 
-      <!-- AI chat -->
-      <div class="panel chat">
-        <div class="panel-head"><h3>Ask the AI</h3><span class="tag" id="chat-state">Waiting for STL</span></div>
+      <section class="panel chat" aria-label="Questions">
+        <div class="panel-head"><h3>Ask about it</h3><span class="state" id="chat-state">Waiting for a file</span></div>
         <div class="chat-log" id="chat-log">
-          <div class="msg system">Upload an STL to start. Then click a spot on the model and ask a question about it.</div>
+          <div class="msg system">Upload an STL to start.</div>
         </div>
-        <div class="point-pill" id="point-pill"><span id="point-text"></span><button id="clear-point" title="Clear point">&times;</button></div>
-        <div class="chips">
-          <button class="chip" data-q="Where are the weak spots on this part?">Weak spots?</button>
-          <button class="chip" data-q="Where should I add material to make this stronger?">Where to add strength?</button>
-          <button class="chip" data-q="What is the best material for this part, and why?">Best material?</button>
-          <button class="chip" data-q="What is the best way to manufacture this part? Include print orientation if 3D printing.">Best way to make it?</button>
-          <button class="chip" data-q="Can it reasonably hold 5 kg here?">Hold 5 kg here?</button>
+        <div class="point-pill" id="point-pill"><span id="point-text"></span><button id="clear-point">clear</button></div>
+        <div class="suggest">Try:
+          <button class="chip" data-q="Where are the weak spots on this part?">weak spots</button>
+          <button class="chip" data-q="Where should I add material to make this stronger?">where to add material</button>
+          <button class="chip" data-q="What is the best material for this part, and why?">best material</button>
+          <button class="chip" data-q="What is the best way to manufacture this part? Include print orientation if 3D printing.">how to make it</button>
+          <button class="chip" data-q="Can it reasonably hold 5 kg here?">hold 5 kg here?</button>
         </div>
         <form class="chat-form" id="chat-form">
-          <textarea id="prompt" placeholder="Ask about your part..." maxlength="3500" disabled></textarea>
-          <button class="btn btn-primary" id="send" disabled>Send</button>
+          <textarea id="prompt" placeholder="Ask a question" maxlength="3500" disabled></textarea>
+          <button class="btn btn-primary" id="send" disabled>Ask</button>
         </form>
-      </div>
+      </section>
     </div>
 
-    <div class="panel model-status">
-      <div class="panel-head"><h3>What's running on your part</h3></div>
-      <div class="status-row"><span class="dot live"></span><div><b>Geometry check</b><br>Size, triangle count, surface area, volume and whether the mesh is watertight.</div></div>
-      <div class="status-row"><span class="dot live"></span><div><b>AI feedback</b><br>Answers questions about weak spots, reinforcement, materials and manufacturing.</div></div>
-      <div class="status-row"><span class="dot soon"></span><div><b>Stress model (in training)</b><br>Our own model that predicts where the part is under the most stress. When it's ready, it will colour the model as a heat map here.</div></div>
-    </div>
+    <section class="panel running" aria-label="What runs on your part">
+      <div class="panel-head"><h3>What runs on your part</h3></div>
+      <table>
+        <tr><td>Geometry check</td><td class="state ok">Running</td><td>Size, triangle count, surface area, volume, and whether the mesh is closed (watertight).</td></tr>
+        <tr><td>Gemini</td><td class="state ok">Running</td><td>Reads the geometry check and answers your questions.</td></tr>
+        <tr><td>Our stress model</td><td class="state">In training</td><td>Will predict where the part is under the most stress and colour the model to show it.</td></tr>
+      </table>
+    </section>
   </main>
 
-  <footer>
-    <div class="wrap">
-      <div class="cols">
-        <div><a class="logo" href="/"><span class="logo-mark">&#9995;</span>STL Slapper</a>
-          <p>AI structural feedback for 3D models. Built by Hood Hackers.</p></div>
-        <div><h5>Product</h5><a href="/slap">Analyze an STL</a><a href="/#features">Features</a><a href="/#how">How it works</a></div>
-        <div><h5>Team</h5><a href="/info">About us</a><a href="/info#mission">Mission</a></div>
-        <div><h5>Code</h5><a href="https://github.com/rodgol334/STLslapper">GitHub</a></div>
-      </div>
-      <div class="legal"><span>&copy; 2026 Hood Hackers</span><span>Your STL is kept in memory for 10 idle minutes, then erased.</span></div>
-    </div>
-  </footer>
+  <footer><div class="wrap">
+    <span>Your STL is deleted 10 minutes after you stop using it.</span>
+    <span><a href="/">Home</a><a href="/info">About</a><a href="https://github.com/rodgol334/STLslapper">GitHub</a></span>
+  </div></footer>
 
   <script type="module">
     import * as THREE from "three";
@@ -111,6 +102,9 @@
     const $ = (id) => document.getElementById(id);
     const viewer = $("viewer"), dropzone = $("dropzone"), fileInput = $("file-input");
     const log = $("chat-log"), promptBox = $("prompt"), sendBtn = $("send");
+    // A question picked on the home page arrives as ?q=... and is waiting in the box after upload.
+    const startQ = new URLSearchParams(location.search).get("q");
+    if (startQ) promptBox.value = startQ.slice(0, 3500);
 
     // ---------- three.js scene
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -156,11 +150,11 @@
       scene.add(mesh);
 
       const radius = Math.max(size.x, size.y, size.z) || 1;
-      grid = new THREE.GridHelper(radius * 3, 20, 0xff5c35, 0xc9d4df);
+      grid = new THREE.GridHelper(radius * 3, 20, 0xb9c1c9, 0xdde2e6);
       scene.add(grid);
       homeView = { pos: new THREE.Vector3(radius * 1.4, radius * 1.1, radius * 1.6), target: new THREE.Vector3(0, size.y / 2, 0) };
       resetView();
-      marker = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.02, 16, 16), new THREE.MeshBasicMaterial({ color: 0xff5c35 }));
+      marker = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.02, 16, 16), new THREE.MeshBasicMaterial({ color: 0xe8492b }));
       marker.visible = false;
       scene.add(marker);
 
@@ -197,7 +191,7 @@
       // Convert back to the STL's own coordinates (undo the display rotation and offset).
       const p = hit.point.clone().add(mesh.geometry.userData.offset);
       picked = { x: p.x, y: -p.z, z: p.y, nx: hit.face.normal.x, ny: -hit.face.normal.z, nz: hit.face.normal.y };
-      $("point-text").textContent = `Point picked at (${picked.x.toFixed(1)}, ${picked.y.toFixed(1)}, ${picked.z.toFixed(1)}). Your next question is about this spot.`;
+      $("point-text").textContent = `Spot picked at (${picked.x.toFixed(1)}, ${picked.y.toFixed(1)}, ${picked.z.toFixed(1)}). Your next question is about this spot.`;
       $("point-pill").classList.add("show");
     });
     function clearPoint() {
@@ -236,7 +230,7 @@
       }
       const info = await res.json();
       log.innerHTML = "";
-      addMsg("system", `${info.filename} uploaded. It stays on the server for ${info.expires_after_idle_s / 60} idle minutes. Ask away!`);
+      addMsg("system", `${info.filename} uploaded. It stays on the server for ${info.expires_after_idle_s / 60} idle minutes. Ask a question below.`);
       $("s-session").textContent = "Active";
       setChat(true, "Ready");
     }
@@ -251,14 +245,18 @@
     function addMsg(role, text) {
       const div = document.createElement("div");
       div.className = "msg " + role;
-      div.textContent = text;
+      const label = { user: picked ? "You, at the picked spot" : "You", model: "STL Slapper" }[role];
+      if (label) { const who = document.createElement("span"); who.className = "who"; who.textContent = label; div.appendChild(who); }
+      div.appendChild(document.createTextNode(text));
       log.appendChild(div);
       log.scrollTop = log.scrollHeight;
       return div;
     }
     function setChat(enabled, label) {
       promptBox.disabled = sendBtn.disabled = !enabled;
-      $("chat-state").textContent = label;
+      const state = $("chat-state");
+      state.textContent = label;
+      state.className = "state" + (enabled ? " ok" : /fail|expired|offline/i.test(label) ? " bad" : "");
     }
 
     async function send(question) {
@@ -270,10 +268,11 @@
         prompt = `[The user clicked a point on the model at (${f(picked.x)}, ${f(picked.y)}, ${f(picked.z)}) in the STL's own units, ` +
                  `on a surface facing (${f(picked.nx)}, ${f(picked.ny)}, ${f(picked.nz)}). The question is about that spot.]\n\n${question}`;
       }
-      addMsg("user", picked ? `📍 ${question}` : question);
+      addMsg("user", question);
       promptBox.value = "";
       setChat(false, "Thinking…");
-      const thinking = addMsg("model", "Slapping your STL…");
+      const thinking = addMsg("model", "Thinking…");
+      const setReply = (t) => { thinking.lastChild.textContent = t; };
       try {
         const res = await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt }) });
         if (res.status === 404) {
@@ -283,9 +282,9 @@
           setChat(false, "Session expired");
           return;
         }
-        thinking.textContent = res.ok ? (await res.json()).reply : "Error: " + await errorText(res);
+        setReply(res.ok ? (await res.json()).reply : "Error: " + await errorText(res));
       } catch (err) {
-        thinking.textContent = "Couldn't reach the server: " + err.message;
+        setReply("Couldn't reach the server: " + err.message);
       }
       setChat(true, "Ready");
     }
