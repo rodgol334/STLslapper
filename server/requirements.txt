@@ -4,6 +4,13 @@ python-multipart>=0.0.9
 python-dotenv>=1.0
 pyngrok>=7.2
 google-genai>=1.0
+pydantic>=2.7
 trimesh>=4.4
 numpy>=1.26
+scipy>=1.11       # trimesh: mesh repair, proximity
+shapely>=2.0      # trimesh: cross sections and hole detection
+networkx>=3.2     # trimesh: connected bodies
+rtree>=1.2        # trimesh: ray casts for wall thickness
+# PyTorch: in Docker the CPU-only wheel is installed first (see Dockerfile).
+# Locally, for a small CPU-only install:  pip install torch --index-url https://download.pytorch.org/whl/cpu
 torch>=2.4

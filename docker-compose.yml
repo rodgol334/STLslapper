@@ -4,3 +4,12 @@ services:
       context: .
       dockerfile: server/Dockerfile
     env_file: .env
+    environment:
+      # Inside the container the server must listen on every interface, or the
+      # published port below can't reach it. This overrides HOST from .env.
+      HOST: 0.0.0.0
+      PORT: "8000"
+    ports:
+      # Published on this machine only: open http://localhost:8000
+      # (ngrok, when configured, provides the public HTTPS address).
+      - "127.0.0.1:8000:8000"

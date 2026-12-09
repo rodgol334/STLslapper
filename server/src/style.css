@@ -196,3 +196,58 @@ footer a:first-child { margin-left: 0; }
   .asks td:first-child { width: 45%; }
   .ask-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- analysis set-up page (intake) */
+.intake-grid { display: grid; grid-template-columns: 1fr 460px; gap: 24px; margin-top: 16px; align-items: start; }
+.intake-grid .viewer-col { position: sticky; top: 12px; }
+.pick-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 14px; }
+.pick-bar .btn[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.pick-bar label { color: var(--muted); }
+.pick-bar input { width: 70px; }
+.bc-list { list-style: none; margin: 0; padding: 0 16px 12px; font-size: 14px; }
+.bc-list li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.bc-list .tag { font-weight: 700; font-size: 12px; padding: 2px 6px; border-radius: var(--radius); color: #fff; }
+.bc-list .tag.support { background: var(--c-blue); }
+.bc-list .tag.load { background: var(--c-orange); }
+.bc-list .where { color: var(--muted); font-family: var(--mono); font-size: 12px; flex: 1; }
+.bc-list button.remove { border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; }
+.bc-list input, .bc-list select { font-size: 13px; }
+
+.q-form { padding: 4px 16px 16px; }
+.q { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.q:last-of-type { border-bottom: 0; }
+.q > label, .q > .q-label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.q .num { color: var(--accent); font-weight: 800; margin-right: 6px; }
+.q .hint { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+.q select, .q input[type="number"], .q input[type="text"], .q textarea, .bc-list input, .bc-list select, .pick-bar input {
+  font: inherit; font-size: 15px; border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 6px 8px; background: #fff; }
+.q select, .q input[type="text"], .q textarea { width: 100%; }
+.q textarea { height: 64px; resize: vertical; }
+.q .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.q .row > * { flex: 1; min-width: 120px; }
+.q .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 15px; }
+.q .checks label { font-weight: 400; }
+.followups { background: var(--panel); border-radius: var(--radius); padding: 4px 12px; margin-top: 10px; }
+.followups .q { border-color: #e3e7eb; }
+.followups h4 { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+.rank { list-style: none; margin: 0; padding: 0; counter-reset: r; }
+.rank li { counter-increment: r; display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 15px; }
+.rank li::before { content: counter(r); width: 20px; font-weight: 700; color: var(--muted); }
+.rank li span { flex: 1; }
+.rank button { font: inherit; font-size: 12px; border: 1px solid var(--line-strong); background: #fff; border-radius: var(--radius); cursor: pointer; padding: 1px 6px; }
+.form-actions { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--line); background: #fafbfc; }
+
+.results { margin-top: 28px; }
+.results .summary { padding: 12px 16px; font-size: 15px; color: var(--ink-2); }
+.findings { list-style: none; margin: 0; padding: 0; }
+.findings li { padding: 12px 16px; border-top: 1px solid var(--line); cursor: pointer; }
+.findings li:hover, .findings li.active { background: #fafbfc; }
+.findings .sev { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-right: 8px; }
+.findings .sev.problem { color: var(--accent-dark); }
+.findings .sev.warning { color: var(--warn); }
+.findings .sev.info { color: var(--c-blue); }
+.findings .title { font-weight: 600; }
+.findings p { margin: 4px 0 0; color: var(--ink-2); font-size: 15px; }
+.findings .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.gaps { padding: 0 16px 12px; margin: 0; font-size: 14px; color: var(--warn); }
+@media (max-width: 1000px) { .intake-grid { grid-template-columns: 1fr; } .intake-grid .viewer-col { position: static; } }
