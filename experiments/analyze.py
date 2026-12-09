@@ -42,7 +42,7 @@ def load(path: Path) -> tuple[list[str], list[dict]]:
 
 def save(path: Path, cols: list[str], rows: list[dict]) -> None:
     with path.open("w", newline="") as f:
-        wr = csv.DictWriter(f, fieldnames=cols)
+        wr = csv.DictWriter(f, fieldnames=cols, lineterminator="\n")
         wr.writeheader()
         wr.writerows(rows)
 

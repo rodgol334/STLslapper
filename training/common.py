@@ -46,7 +46,7 @@ def read_csv(path: Path) -> tuple[list[str], list[dict]]:
 def write_csv(path: Path, cols: list[str], rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="") as f:
-        wr = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
+        wr = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore", lineterminator="\n")
         wr.writeheader()
         wr.writerows(rows)
 

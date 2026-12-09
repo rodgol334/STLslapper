@@ -25,7 +25,13 @@ pip install -r requirements-dev.txt    # adds scikit-learn and matplotlib
 
 ## After the round-1 bars are broken (the real run)
 
-From the repo root:
+From the repo root, either all at once (see `experiments/SATURDAY.md` for the whole test day):
+
+```
+python training/run_round1.py
+```
+
+or step by step:
 
 ```
 python experiments/analyze.py                  # fills failure_force_n, checks scatter (CV under 10%?)
