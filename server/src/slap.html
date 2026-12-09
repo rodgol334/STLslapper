@@ -21,6 +21,7 @@
     <nav class="site-nav">
       <a href="/">Home</a>
       <a href="/slap" aria-current="page">Check a part</a>
+      <a href="/analyze">Set up an analysis</a>
       <a href="/info">About</a>
     </nav>
   </div></header>
@@ -36,7 +37,11 @@
       <section class="panel" aria-label="3D view">
         <div class="panel-head">
           <h3 id="file-name">No file yet</h3>
-          <div style="display:flex; gap:8px">
+          <div style="display:flex; gap:8px; align-items:center">
+            <label class="state" for="units">File units</label>
+            <select id="units" title="STL files don't store units">
+              <option value="mm">mm</option><option value="in">inches</option><option value="m">metres</option>
+            </select>
             <button class="btn btn-plain btn-sm" id="reset-view" disabled>Reset view</button>
             <button class="btn btn-plain btn-sm" id="pick-file">Choose file</button>
           </div>
@@ -52,7 +57,7 @@
         </div>
         <dl class="stats">
           <div><dt>Triangles</dt><dd id="s-tris">&ndash;</dd></div>
-          <div><dt>Size X &times; Y &times; Z (mm)</dt><dd id="s-size">&ndash;</dd></div>
+          <div><dt>Size X &times; Y &times; Z (<span id="size-unit">mm</span>)</dt><dd id="s-size">&ndash;</dd></div>
           <div><dt>File size</dt><dd id="s-bytes">&ndash;</dd></div>
           <div><dt>Session</dt><dd id="s-session">&ndash;</dd></div>
         </dl>
@@ -211,6 +216,7 @@
 
     async function upload(file) {
       if (!file) return;
+      lastFile = file;
       if (!file.name.toLowerCase().endsWith(".stl")) { addMsg("system", "That isn't an .stl file."); return; }
       const buffer = await file.arrayBuffer();
       try { showMesh(buffer); } catch (err) { addMsg("system", "Couldn't read that STL in the browser: " + err.message); return; }
@@ -221,6 +227,7 @@
 
       const form = new FormData();
       form.append("file", file);
+      form.append("units", $("units").value);
       const res = await fetch("/stl", { method: "POST", body: form });
       if (!res.ok) {
         $("s-session").textContent = "Not started";
@@ -234,6 +241,14 @@
       $("s-session").textContent = "Active";
       setChat(true, "Ready");
     }
+    // Units are sent with the upload; changing them later updates the session (the next answer uses them).
+    let lastFile = null;
+    $("units").onchange = async () => {
+      $("size-unit").textContent = $("units").value;
+      if (!lastFile) return;
+      const res = await fetch("/api/units", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ units: $("units").value }) });
+      if (res.ok) addMsg("system", `Units set to ${$("units").value}. The next answer uses them.`);
+    };
     $("pick-file").onclick = () => fileInput.click();
     dropzone.onclick = () => fileInput.click();
     fileInput.onchange = () => upload(fileInput.files[0]);

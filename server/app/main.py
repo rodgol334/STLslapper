@@ -1,4 +1,5 @@
-"""STL server: upload an STL, download it again, and chat with Gemini about it.
+"""STL server: upload an STL, describe what it must do, run the geometry checks,
+and chat with Gemini about it.
 
 Each upload creates a session in RAM, identified by a random cookie. The first
 chat prompt analyses the STL (a geometry summary and the stress-model pipeline
@@ -7,6 +8,8 @@ prompts are sent. A session is deleted 10 minutes after the last upload or promp
 
 Run from the server/ folder:   python app/main.py
 Keep to ONE worker process: sessions live in this process's memory.
+Neither GEMINI_API_KEY nor NGROK_AUTHTOKEN is needed to run locally: without
+them, chat answers 503 and the server is only reachable from this machine.
 """
 
 from __future__ import annotations
@@ -16,17 +19,20 @@ import io
 import json
 import logging
 import math
+import multiprocessing
 import os
 import re
 import secrets
 import struct
 import sys
 import time
+import uuid
+from concurrent.futures import ProcessPoolExecutor
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 
 from dotenv import find_dotenv, load_dotenv
-from fastapi import Cookie, FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi import Cookie, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from google import genai
@@ -39,8 +45,14 @@ from pyngrok import ngrok
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mesh_utils  # noqa: E402,F401  (used by run_stress_model once written)
 import model as stress_model  # noqa: E402,F401
-import torch  # noqa: E402
 import trimesh  # noqa: E402
+from api.intake import make_router  # noqa: E402
+from contracts import AnalysisRequest, GeometryReport, LengthUnit, length_scale_to_mm  # noqa: E402
+
+try:  # PyTorch is only needed by the stress model, which isn't written yet
+    import torch  # noqa: E402
+except ImportError:  # pragma: no cover
+    torch = None
 
 load_dotenv(find_dotenv())
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -62,10 +74,35 @@ MAX_SESSIONS = 100               # caps total RAM use
 MAX_PROMPT_CHARS = 4000
 SWEEP_EVERY_S = 30
 COOKIE_NAME = "stl_session"
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # GPU if available
+GEOMETRY_TIMEOUT_S = 60         # geometry checks are killed after this
+GEOMETRY_WORKERS = 2             # at most this many geometry jobs at once
+if torch is not None:
+    DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # GPU if available
+else:
+    DEVICE = "cpu"
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 
-SYSTEM_PROMPT = """SYSTEM PROMPT"""
+SYSTEM_PROMPT = """You are STL Slapper, a structural design assistant for people who make physical parts,
+mostly by 3D printing. You are given a summary of one uploaded part (sizes in millimetres) and,
+when available, the user's answers about what the part does, how it is loaded and held, and the
+results of rule-based geometry checks. Answer the user's questions about where the part is weak,
+where to add material, which material and process suit it, how to orient and print it, and how to
+change the design to make it stronger.
+
+Rules:
+- Be specific to this part. Refer to features by location (for example "the inside corner where the
+  two legs meet") and give numbers with units: fillet radii, wall thicknesses, wall counts, infill.
+- Use only the numbers you were given or that follow from simple, shown arithmetic. Never invent a
+  stress, safety factor or failure load. If no simulation or measurement was provided, say that
+  strength numbers need the FEA step and give qualitative guidance instead.
+- If the loads, supports, material or units are unknown, say what is missing and what it would change.
+- For FDM prints: parts are weakest across layers, so recommend orientations where the main bending
+  stress runs along the layers; more walls usually help strength more than more infill.
+- Sharp inside corners, thin walls, small cross sections and material around holes are the usual weak
+  spots. Point them out when the geometry checks found them.
+- Keep answers short: a direct answer first, then up to five concrete suggestions. Plain text, no tables.
+- If a question is unrelated to the part, its design, or its manufacture, say you can only help with the part.
+"""
 
 
 # ---------------------------------------------------------------- state
@@ -77,6 +114,11 @@ class Session:
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     chat: object | None = None            # Gemini AsyncChat, created on first prompt
     history: list[dict] = field(default_factory=list)
+    file_id: str = field(default_factory=lambda: uuid.uuid4().hex)  # cad_file_id in the contracts
+    units: LengthUnit = "mm"              # what the user says the file's units are
+    analysis: AnalysisRequest | None = None   # intake answers
+    geometry: GeometryReport | None = None    # last geometry check result
+    geometry_key: str | None = None           # inputs that produced `geometry`
 
     def touch(self) -> None:
         self.last_active = time.monotonic()
@@ -111,6 +153,7 @@ sessions: dict[str, Session] = {}
 upload_limiter = RateLimiter(UPLOAD_INTERVAL_S)
 chat_limiter = RateLimiter(CHAT_INTERVAL_S)
 gemini: genai.Client | None = None
+geometry_pool: ProcessPoolExecutor | None = None
 
 # ---------------------------------------------------------------- helpers
 def client_ip(request: Request) -> str:
@@ -154,7 +197,7 @@ def looks_like_stl(data: bytes) -> bool:
     return data.lstrip()[:5].lower() == b"solid" # ASCII
     # checks if the file is a binary or ASCII STL file.
 
-def describe_mesh(data: bytes) -> dict:
+def describe_mesh(data: bytes, units: LengthUnit = "mm") -> dict:
     try:
         mesh = trimesh.load(io.BytesIO(data), file_type="stl", force="mesh")
     except Exception as exc:
@@ -165,19 +208,21 @@ def describe_mesh(data: bytes) -> dict:
     def rounded(values):
         return [round(float(v), 4) for v in values]
 
+    s = length_scale_to_mm(units)
     summary = {
         "triangles": int(len(mesh.faces)),
-        "extents": rounded(mesh.extents),
-        "surface_area": round(float(mesh.area), 4),
+        "extents_mm": rounded(mesh.extents * s),
+        "surface_area_mm2": round(float(mesh.area) * s**2, 4),
         "watertight": bool(mesh.is_watertight),
-        "units_note": "STL files carry no units; values are in the file's own units (usually mm).",
+        "file_units": units,
+        "units_note": f"STL files carry no units; the user said this file is in {units}. Sizes are converted to mm.",
     }
     if mesh.is_watertight:
-        summary["volume"] = round(float(mesh.volume), 4)
+        summary["volume_mm3"] = round(abs(float(mesh.volume)) * s**3, 4)
     return summary
     # tries to explain to gemini what the model looks like via various libraries. More info needed. 
 
-def run_stress_model(data: bytes, device: torch.device) -> dict | None:
+def run_stress_model(data: bytes, device) -> dict | None:
 
     # TRANSFORM THE MESH
     # RUN STRESS MODEL (move the model and input tensors to `device` with .to(device))
@@ -186,7 +231,7 @@ def run_stress_model(data: bytes, device: torch.device) -> dict | None:
 
 async def start_chat(session: Session):
     summary, prediction = await asyncio.gather(   # multithreads out the mesh and stress model. 
-        asyncio.to_thread(describe_mesh, session.stl),
+        asyncio.to_thread(describe_mesh, session.stl, session.units),
         asyncio.to_thread(run_stress_model, session.stl, DEVICE),
         return_exceptions=True,
     )
@@ -199,6 +244,13 @@ async def start_chat(session: Session):
     context = f"{SYSTEM_PROMPT}\n\nFile: {session.filename}\nMesh summary:\n{json.dumps(summary, indent=2)}"
     if prediction is not None:
         context += f"\n\nStress model output:\n{json.dumps(prediction, indent=2, default=str)}"
+    if session.analysis is not None:
+        a = session.analysis.model_dump(mode="json", exclude={"cad_file_id", "contract_version"})
+        context += f"\n\nWhat the user told us about the part:\n{json.dumps(a, indent=2)}"
+    if session.geometry is not None:
+        g = session.geometry
+        checks = [{"severity": f.severity, "title": f.title, "detail": f.detail} for f in g.findings]
+        context += f"\n\nGeometry check findings:\n{json.dumps(checks, indent=2)}"
 
     return gemini.aio.chats.create(
         model=GEMINI_MODEL,
@@ -232,11 +284,14 @@ def open_tunnel():
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    global gemini
-    if not GEMINI_API_KEY:
-        raise RuntimeError("GEMINI_API_KEY is not set. Copy .env.example to .env and fill it in.")
-    gemini = genai.Client(api_key=GEMINI_API_KEY)
+    global gemini, geometry_pool
+    if GEMINI_API_KEY:
+        gemini = genai.Client(api_key=GEMINI_API_KEY)
+    else:
+        log.warning("GEMINI_API_KEY is not set; chat is off, everything else works")
     log.info("Stress model device: %s", DEVICE)
+    # spawn, not fork: forking a process that already runs threads can deadlock
+    geometry_pool = ProcessPoolExecutor(max_workers=GEOMETRY_WORKERS, mp_context=multiprocessing.get_context("spawn"))
     sweeper = asyncio.create_task(sweep_expired())
     tunnel = await asyncio.to_thread(open_tunnel)
     try:
@@ -245,6 +300,8 @@ async def lifespan(_: FastAPI):
         sweeper.cancel()
         if tunnel is not None:
             await asyncio.to_thread(ngrok.kill)
+        geometry_pool.shutdown(wait=False, cancel_futures=True)
+        geometry_pool = None
         sessions.clear()
     # ensures there is a gemini key, cleans ngrok if its off. 
 
@@ -266,12 +323,18 @@ async def slap_page():
 async def info_page():
     return FileResponse(os.path.join(WEB_DIR, "info.html"))
 
+
+@app.get("/analyze")
+async def analyze_page():
+    return FileResponse(os.path.join(WEB_DIR, "intake.html"))
+
 # ---------------------------------------------------------------- STL endpoints
 @app.post("/stl")
 async def upload_stl(
     request: Request,
     response: Response,
     file: UploadFile = File(...),
+    units: LengthUnit = Form("mm"),
     session_id: str | None = Cookie(None, alias=COOKIE_NAME),
 ):
     upload_limiter.hit(client_ip(request))
@@ -290,9 +353,18 @@ async def upload_stl(
 
     new_id = secrets.token_urlsafe(32)  # random ass bits; lots of them. 
     filename = safe_filename(file.filename)
-    sessions[new_id] = Session(stl=data, filename=filename)
-    response.set_cookie(COOKIE_NAME, new_id, httponly=True, secure=True, samesite="lax")
-    return {"filename": filename, "size_bytes": len(data), "expires_after_idle_s": SESSION_TTL_S}
+    session = Session(stl=data, filename=filename, units=units)
+    sessions[new_id] = session
+    # Secure everywhere except plain-http localhost, which some browsers (Safari) won't send Secure cookies to.
+    local = request.url.hostname in ("localhost", "127.0.0.1") and request.url.scheme == "http"
+    response.set_cookie(COOKIE_NAME, new_id, httponly=True, secure=not local, samesite="lax")
+    return {
+        "filename": filename,
+        "file_id": session.file_id,
+        "units": units,
+        "size_bytes": len(data),
+        "expires_after_idle_s": SESSION_TTL_S,
+    }
     # runs the helpers to establish a session once the STL is uploaded and loads the STL into ram. 
 
 @app.get("/stl")
@@ -317,6 +389,8 @@ async def send_prompt(body: ChatRequest, session_id: str | None = Cookie(None, a
     session.touch()  # so the sweeper can't erase it while Gemini is answering
 
     # The lock keeps one session's messages in order; other sessions run in parallel.
+    if gemini is None:
+        raise HTTPException(status_code=503, detail="Chat is off: the server has no GEMINI_API_KEY.")
     async with session.lock:
         if session.chat is None:
             session.chat = await start_chat(session)
@@ -338,6 +412,14 @@ async def get_history(session_id: str | None = Cookie(None, alias=COOKIE_NAME)):
     session = get_session(session_id)
     return {"filename": session.filename, "messages": session.history}
     # GET gemini chat endpoint.
+
+# ---------------------------------------------------------------- intake and geometry API
+app.include_router(make_router(
+    get_session=get_session,
+    cookie_name=COOKIE_NAME,
+    pool=lambda: geometry_pool,
+    timeout_s=GEOMETRY_TIMEOUT_S,
+))
 
 if __name__ == "__main__":
     import uvicorn

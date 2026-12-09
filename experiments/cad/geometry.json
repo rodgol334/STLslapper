@@ -1,0 +1,132 @@
+{
+  "_comment": "Single source of truth for Sprint 1 test geometry. build_cad.py makes the STEP/STL files from these numbers, and the FEA engine should build its validation cases from the same numbers. All lengths in mm, forces in N.",
+  "version": 1,
+  "units": "mm",
+  "specimen_bar": {
+    "length": 80.0,
+    "width_b": 10.0,
+    "thickness_h": 4.0,
+    "standard": "ISO 178 preferred specimen (inspired, not compliant)",
+    "test": {
+      "type": "three_point_bending",
+      "span_L": 64.0,
+      "support_radius": 5.0,
+      "nose_radius": 5.0,
+      "overhang_each_end": 8.0,
+      "load_direction": "down onto the 10 mm wide face at mid-span",
+      "flexural_strength_formula": "sigma_f = 3 F L / (2 b h^2), with measured b and h"
+    },
+    "print_orientations": {
+      "flat": "80 x 10 face on the bed; layers parallel to the loaded face (strong)",
+      "edge": "80 x 4 face on the bed; layers perpendicular to the loaded face, strands still along the bar (strong)",
+      "upright": "10 x 4 end on the bed; bending stress crosses the layers (weak, interlayer failure)"
+    },
+    "round1_design": {
+      "material": "PLA",
+      "nozzle_mm": 0.4,
+      "orientation": [
+        "flat",
+        "edge",
+        "upright"
+      ],
+      "layer_height_mm": [
+        0.12,
+        0.28
+      ],
+      "walls": [
+        2,
+        4
+      ],
+      "infill": "20% gyroid (fixed)",
+      "top_bottom_shell_mm": 0.8,
+      "replicates": 3
+    }
+  },
+  "l_bracket": {
+    "leg_length": 40.0,
+    "width": 20.0,
+    "thickness": 4.0,
+    "hole_diameter": 5.5,
+    "hole_diameter_note": "5.5 mm is clearance for an M5 bolt (the blueprint's '5 mm bolt hole')",
+    "hole_center_from_outer_face": 32.0,
+    "hole_center_across_width": 10.0,
+    "variants": {
+      "sharp": {
+        "inside_fillet_radius": 0.0
+      },
+      "fillet5": {
+        "inside_fillet_radius": 5.0
+      }
+    },
+    "model_frame": "Outer corner at the origin. Leg A runs along +X (x 0..40, z 0..4), leg B runs along +Z (x 0..4, z 0..40), width along +Y (y 0..20). Inside corner edge is the line x = 4, z = 4.",
+    "test": {
+      "type": "cantilever_end_load",
+      "fixed_leg": "A",
+      "fixed_leg_note": "Leg A is bolted (one M5 bolt through its hole) flat against the vertical wall of bracket_wall_fixture, running upward from the corner. Its outer face (z = 0 in the model frame) bears on the wall.",
+      "loaded_leg": "B",
+      "loaded_leg_note": "Leg B sticks out horizontally from the wall at the bottom of leg A (its outer face x = 0 faces down, its inside face x = 4 faces up). The load hangs from an S-hook through leg B's hole and pulls straight down (-X). The inside corner is in tension.",
+      "load_point": "center of leg B's hole: z = 32, y = 10 in the model frame (hole axis along X)",
+      "lever_arm_from_inside_face_of_leg_A": 28.0,
+      "fea_boundary_suggestion": "Fix the annulus of leg A's outer face (z = 0) around the bolt hole (washer, 10 mm outer diameter) in all directions, and let the rest of leg A's outer face bear on the wall (compression only, or fix its Z displacement as a first approximation). Apply F in -X spread over leg B's hole wall (the S-hook wire passes down through the hole and bears on its rim, so the load line is the hole axis, 28 mm from leg A's inside face). A sharp inside corner is a stress singularity in linear FEA: compare failure loads, or read stress at a fixed small distance from the corner (for example 0.5 mm), not the peak value.",
+      "test_frame": "In the test, the model's +X axis points straight up and +Z points away from the wall. Gravity load acts along -X."
+    },
+    "print_orientations": {
+      "side": "L-shaped outline on the bed, 20 mm tall; layers parallel to the bending plane (strong)",
+      "standing": "Leg A's outer face on the bed, leg B points up; the corner bending stress in leg B crosses the layers (weak)"
+    },
+    "print_settings": {
+      "material": "PLA (same spool as round 1)",
+      "nozzle_mm": 0.4,
+      "layer_height_mm": 0.28,
+      "walls": 2,
+      "infill": "20% gyroid",
+      "top_bottom_shell_mm": 0.8,
+      "replicates_per_variant_and_orientation": 2
+    }
+  },
+  "rig": {
+    "bar_rig_base": {
+      "plate": [
+        120.0,
+        90.0,
+        12.0
+      ],
+      "notch_open_at_front": [
+        44.0,
+        42.0
+      ],
+      "support_centers_x": [
+        -32.0,
+        32.0
+      ],
+      "support_top_above_plate": 12.0,
+      "support_radius": 5.0,
+      "bar_center_y_from_front_edge": 20.0,
+      "table_edge_mark_y_from_front_edge": 42.0
+    },
+    "loading_yoke": {
+      "nose_radius": 5.0,
+      "thickness_along_bar": 12.0,
+      "inner_width": 14.0,
+      "eye_hole_diameter": 8.0,
+      "note": "Weigh the yoke and S-hook once; their mass is part of the load."
+    },
+    "bracket_wall_fixture": {
+      "base_plate": [
+        90.0,
+        80.0,
+        10.0
+      ],
+      "wall": [
+        70.0,
+        16.0,
+        70.0
+      ],
+      "bolt_hole_diameter": 5.5,
+      "bolt_hole_height_above_base_top": 42.0,
+      "bracket_bottom_above_base_top": 10.0,
+      "guide_rail_gap": 20.6
+    }
+  },
+  "load_cap_kg": 15.0
+}

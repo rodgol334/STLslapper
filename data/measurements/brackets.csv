@@ -1,0 +1,9 @@
+specimen_id,experiment_id,plate_no,test_order,variant,inside_fillet_mm,print_orientation,layer_height_mm,walls,infill_pct,infill_pattern,cad_file,material_grade,spool_lot,printed_on,measured_thickness_corner_mm,measured_width_mm,prediction_id,predicted_failure_n_datasheet,predicted_failure_n_model1,predicted_low_n,predicted_high_n,model_version,test_method,lever_arm_mm,bucket_water_kg,hardware_kg,failure_force_n,failed,failure_location,room_c,humidity_pct,equipment,operator,tested_on,status,reject_reason,notes
+BR-SHARP-SIDE-2,brackets1,B2,1,sharp,0,side,0.28,2,20,gyroid,experiments/cad/stl/l_bracket_sharp_side.stl,,,,,,,,,,,,cantilever_end_load_bucket,28,,,,,,,,,,,pending,,
+BR-SHARP-STANDING-2,brackets1,B2,2,sharp,0,standing,0.28,2,20,gyroid,experiments/cad/stl/l_bracket_sharp_standing.stl,,,,,,,,,,,,cantilever_end_load_bucket,28,,,,,,,,,,,pending,,
+BR-FILLET5-STANDING-1,brackets1,B1,3,fillet5,5,standing,0.28,2,20,gyroid,experiments/cad/stl/l_bracket_fillet5_standing.stl,,,,,,,,,,,,cantilever_end_load_bucket,28,,,,,,,,,,,pending,,
+BR-SHARP-STANDING-1,brackets1,B1,4,sharp,0,standing,0.28,2,20,gyroid,experiments/cad/stl/l_bracket_sharp_standing.stl,,,,,,,,,,,,cantilever_end_load_bucket,28,,,,,,,,,,,pending,,
+BR-SHARP-SIDE-1,brackets1,B1,5,sharp,0,side,0.28,2,20,gyroid,experiments/cad/stl/l_bracket_sharp_side.stl,,,,,,,,,,,,cantilever_end_load_bucket,28,,,,,,,,,,,pending,,
+BR-FILLET5-STANDING-2,brackets1,B2,6,fillet5,5,standing,0.28,2,20,gyroid,experiments/cad/stl/l_bracket_fillet5_standing.stl,,,,,,,,,,,,cantilever_end_load_bucket,28,,,,,,,,,,,pending,,
+BR-FILLET5-SIDE-2,brackets1,B2,7,fillet5,5,side,0.28,2,20,gyroid,experiments/cad/stl/l_bracket_fillet5_side.stl,,,,,,,,,,,,cantilever_end_load_bucket,28,,,,,,,,,,,pending,,
+BR-FILLET5-SIDE-1,brackets1,B1,8,fillet5,5,side,0.28,2,20,gyroid,experiments/cad/stl/l_bracket_fillet5_side.stl,,,,,,,,,,,,cantilever_end_load_bucket,28,,,,,,,,,,,pending,,

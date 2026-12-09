@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up an analysis | STL Slapper</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <header class="site-head"><div class="wrap">
+    <a class="brand" href="/">STL Slapper<span>.</span></a>
+    <nav class="site-nav">
+      <a href="/">Home</a>
+      <a href="/slap">Check a part</a>
+      <a href="/analyze" aria-current="page">Set up an analysis</a>
+      <a href="/info">About</a>
+    </nav>
+  </div></header>
+
+  <div class="title-band"><div class="wrap page-title">
+    <h1 style="font-size: 36px">Set up an analysis</h1>
+    <p>Upload a part, tell us what it has to do, and mark where it is held and where it is pushed. If you don't know an answer, say so: we'll tell you what that leaves out instead of guessing.</p>
+  </div></div>
+
+  <main class="wrap">
+    <div class="intake-grid">
+      <!-- ---------- left: model and supports/loads -->
+      <div class="viewer-col">
+        <section class="panel" aria-label="3D view">
+          <div class="panel-head">
+            <h3 id="file-name">No file yet</h3>
+            <div style="display:flex; gap:8px">
+              <button class="btn btn-plain btn-sm" id="reset-view" disabled>Reset view</button>
+              <button class="btn btn-plain btn-sm" id="pick-file">Choose file</button>
+            </div>
+          </div>
+          <div class="viewer" id="viewer">
+            <label class="dropzone" id="dropzone">
+              <div>
+                <strong>Drop an STL here</strong>
+                or click to choose one. Binary or ASCII, up to 50 MB.
+              </div>
+            </label>
+            <div class="viewer-hint" id="viewer-hint" hidden>Drag to rotate, scroll to zoom</div>
+          </div>
+          <div class="pick-bar">
+            <span>Click the model to add:</span>
+            <button class="btn btn-plain btn-sm" id="mode-support" aria-pressed="false" disabled>Where it's held</button>
+            <button class="btn btn-plain btn-sm" id="mode-load" aria-pressed="false" disabled>Where it's pushed</button>
+            <label for="pick-radius">patch radius</label>
+            <input type="number" id="pick-radius" min="0.1" step="0.5" value="5"> <span class="unit-label">mm</span>
+          </div>
+          <ul class="bc-list" id="bc-list"></ul>
+          <dl class="stats">
+            <div><dt>Triangles</dt><dd id="s-tris">&ndash;</dd></div>
+            <div><dt>Size X &times; Y &times; Z (<span class="unit-label">mm</span>)</dt><dd id="s-size">&ndash;</dd></div>
+            <div><dt>File size</dt><dd id="s-bytes">&ndash;</dd></div>
+            <div><dt>Session</dt><dd id="s-session">&ndash;</dd></div>
+          </dl>
+          <input type="file" id="file-input" accept=".stl" hidden>
+        </section>
+      </div>
+
+      <!-- ---------- right: the questions (blueprint section 5) -->
+      <section class="panel" aria-label="Questions">
+        <div class="panel-head"><h3>About the part</h3><span class="state" id="form-state">Upload a file first</span></div>
+        <form class="q-form" id="intake-form" novalidate>
+          <div class="q">
+            <label for="q-process"><span class="num">1</span>What are you planning to do with this design?</label>
+            <select id="q-process"></select>
+            <p class="hint">Pick "simulation only" if you already know the material and just want stresses.</p>
+            <div class="followups" id="fu-fdm" hidden>
+              <h4>3D printing (FDM) details</h4>
+              <div class="q">
+                <label for="fdm-printer">Printer</label>
+                <select id="fdm-printer"></select>
+              </div>
+              <div class="q">
+                <div class="q-label">Settings <span class="muted" style="font-weight:400">(defaults are typical)</span></div>
+                <div class="row">
+                  <label>Nozzle (mm)<input type="number" id="fdm-nozzle" value="0.4" step="0.1" min="0.1" max="2"></label>
+                  <label>Layer (mm)<input type="number" id="fdm-layer" value="0.2" step="0.04" min="0.04" max="1"></label>
+                </div>
+                <div class="row" style="margin-top:8px">
+                  <label>Walls<input type="number" id="fdm-walls" value="2" step="1" min="1" max="20"></label>
+                  <label>Infill (%)<input type="number" id="fdm-infill" value="15" step="5" min="0" max="100"></label>
+                </div>
+              </div>
+              <div class="q">
+                <label for="fdm-up">Which way is up on the print bed?</label>
+                <select id="fdm-up">
+                  <option value="0,0,1">+Z (as the file is)</option><option value="0,0,-1">-Z</option>
+                  <option value="1,0,0">+X</option><option value="-1,0,0">-X</option>
+                  <option value="0,1,0">+Y</option><option value="0,-1,0">-Y</option>
+                </select>
+                <label style="font-weight:400; display:block; margin-top:6px"><input type="checkbox" id="fdm-reorient" checked> The orientation can change</label>
+              </div>
+            </div>
+            <div class="followups" id="fu-qty" hidden>
+              <h4 id="fu-qty-title">Production details</h4>
+              <div class="q">
+                <div class="row">
+                  <label>Quantity<input type="number" id="qty" value="1000" min="1" step="1"></label>
+                  <label id="tool-wrap">Smallest tool radius (mm)<input type="number" id="cnc-tool" value="1.5" min="0.1" step="0.5"></label>
+                </div>
+                <div class="row" id="pull-wrap" style="margin-top:8px">
+                  <label>Mold opens along
+                    <select id="pull-dir"><option value="0,0,1">Z</option><option value="1,0,0">X</option><option value="0,1,0">Y</option></select>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="q">
+            <label for="q-material"><span class="num">2</span>Do you have a material in mind?</label>
+            <div class="row">
+              <select id="q-material"></select>
+              <input type="text" id="q-brand" placeholder="Brand and colour (optional)" maxlength="120">
+            </div>
+          </div>
+
+          <div class="q">
+            <label for="q-app"><span class="num">3</span>What does the part do?</label>
+            <select id="q-app"></select>
+            <textarea id="q-desc" maxlength="2000" placeholder="For example: a wall bracket that holds a 3 kg speaker outside" style="margin-top:8px"></textarea>
+          </div>
+
+          <div class="q">
+            <label for="q-units"><span class="num">4</span>What units is the file in?</label>
+            <select id="q-units">
+              <option value="mm">Millimetres</option><option value="in">Inches</option><option value="m">Metres</option><option value="unsure">Not sure (assume mm)</option>
+            </select>
+            <p class="hint">STL files don't store units. A wrong answer makes every size and stress wrong by 25 to 1000 times.</p>
+          </div>
+
+          <div class="q">
+            <div class="q-label"><span class="num">5</span>Where is it held, and where is it pushed or pulled?</div>
+            <p class="hint" style="margin-top:0">Use the two buttons under the model, then click the part. Each load gets a force and a direction in the list there. Not sure how hard? Try a preset:</p>
+            <div class="row" style="margin-top:6px">
+              <select id="preset"><option value="">Presets (labelled as assumptions)</option></select>
+            </div>
+          </div>
+
+          <div class="q">
+            <label for="q-nature"><span class="num">6</span>How is it loaded?</label>
+            <select id="q-nature"></select>
+          </div>
+
+          <div class="q">
+            <div class="q-label"><span class="num">7</span>Where will it be used?</div>
+            <div class="checks">
+              <label><input type="checkbox" id="env-outdoor"> Outdoors (sun)</label>
+              <label><input type="checkbox" id="env-wet"> Wet</label>
+              <label><input type="checkbox" id="env-unknown"> Don't know</label>
+            </div>
+            <div class="row" style="margin-top:8px">
+              <label>Hottest it gets (&deg;C)<input type="number" id="env-temp" placeholder="room temperature" min="-100" max="1500"></label>
+              <label>Chemicals<input type="text" id="env-chem" placeholder="none" maxlength="200"></label>
+            </div>
+          </div>
+
+          <div class="q">
+            <div class="q-label"><span class="num">8</span>Rank what matters most</div>
+            <ol class="rank" id="rank"></ol>
+          </div>
+
+          <div class="q">
+            <label for="q-deflect">How far can it bend before it's a problem? <span class="muted" style="font-weight:400">(optional, mm)</span></label>
+            <input type="number" id="q-deflect" min="0" step="0.5" placeholder="no limit">
+          </div>
+        </form>
+        <div class="form-actions">
+          <button class="btn btn-primary" id="submit" disabled>Save and check the geometry</button>
+          <span class="state" id="submit-state"></span>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel results" id="results" hidden aria-label="Geometry checks">
+      <div class="panel-head"><h3>Geometry checks</h3><span class="state" id="results-state"></span></div>
+      <div class="summary" id="summary"></div>
+      <ul class="gaps" id="gaps"></ul>
+      <ul class="findings" id="findings"></ul>
+    </section>
+  </main>
+
+  <footer><div class="wrap">
+    <span>Your STL is deleted 10 minutes after you stop using it. Answers and geometry summaries may be sent to Google's Gemini API when you chat.</span>
+    <span><a href="/">Home</a><a href="/info">About</a><a href="https://github.com/rodgol334/STLslapper">GitHub</a></span>
+  </div></footer>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { STLLoader } from "three/addons/loaders/STLLoader.js";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    const $ = (id) => document.getElementById(id);
+    const viewer = $("viewer"), dropzone = $("dropzone"), fileInput = $("file-input");
+    let fileId = null, options = null;
+
+    // ---------- options for the form (one source of truth: the server's contract enums)
+    function fill(select, items, value = (x) => x.id, label = (x) => x.label) {
+      for (const it of items) {
+        const o = document.createElement("option");
+        o.value = value(it); o.textContent = label(it);
+        select.appendChild(o);
+      }
+    }
+    async function loadOptions() {
+      options = await (await fetch("/api/intake/options")).json();
+      const proc = $("q-process");
+      fill(proc, [{ id: "", label: "Not sure yet" }, ...options.processes, { id: "simulation_only", label: "Simulation only" }]);
+      fill($("q-app"), options.applications);
+      fill($("q-nature"), options.load_natures);
+      fill($("fdm-printer"), options.printers);
+      const mat = $("q-material");
+      fill(mat, [{ id: "none", label: "No preference" }], (x) => x.id);
+      fill(mat, options.material_families, (f) => "family:" + f, (f) => f);
+      fill($("preset"), options.load_presets, (p) => p.id, (p) => `${p.label} (${p.newtons} N)`);
+      const rank = $("rank");
+      for (const p of options.priorities) {
+        const li = document.createElement("li");
+        li.dataset.id = p.id;
+        const span = document.createElement("span"); span.textContent = p.label;
+        const up = document.createElement("button"); up.type = "button"; up.textContent = "up"; up.setAttribute("aria-label", "Move " + p.label + " up");
+        const dn = document.createElement("button"); dn.type = "button"; dn.textContent = "down"; dn.setAttribute("aria-label", "Move " + p.label + " down");
+        up.onclick = () => li.previousElementSibling && rank.insertBefore(li, li.previousElementSibling);
+        dn.onclick = () => li.nextElementSibling && rank.insertBefore(li.nextElementSibling, li);
+        li.append(span, up, dn);
+        rank.appendChild(li);
+      }
+      proc.onchange = showFollowups;
+      showFollowups();
+    }
+    function showFollowups() {
+      const p = $("q-process").value;
+      $("fu-fdm").hidden = p !== "fdm";
+      const qty = ["injection_molding", "cnc_milling", "cnc_turning"].includes(p);
+      $("fu-qty").hidden = !qty;
+      $("tool-wrap").hidden = !p.startsWith("cnc");
+      $("pull-wrap").hidden = p !== "injection_molding";
+      $("fu-qty-title").textContent = p === "injection_molding" ? "Injection molding details" : "CNC details";
+    }
+    loadOptions();
+
+    // ---------- units
+    const unitsSel = $("q-units");
+    const units = () => (unitsSel.value === "unsure" ? "mm" : unitsSel.value);
+    function showUnits() { document.querySelectorAll(".unit-label").forEach((e) => e.textContent = units()); }
+    unitsSel.onchange = showUnits;
+
+    // ---------- three.js scene (same conventions as /slap: file Z-up shown Y-up)
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(window.devicePixelRatio);
+    viewer.prepend(renderer.domElement);
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 10000);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.4));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+    sun.position.set(1, 2, 1.5);
+    scene.add(sun);
+    const markers = new THREE.Group();
+    scene.add(markers);
+
+    let mesh = null, grid = null, homeView = null, radius = 1;
+    let fileCenters = null, fileNormals = null;   // per-triangle, in file coordinates
+
+    function resize() {
+      const w = viewer.clientWidth, h = viewer.clientHeight;
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    new ResizeObserver(resize).observe(viewer);
+    resize();
+    (function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+
+    // file (x, y, z) -> display (x, z, -y) - offset, and back
+    const toDisplay = (p) => new THREE.Vector3(p.x, p.z, -p.y).sub(mesh.geometry.userData.offset);
+    const toFile = (v) => { const p = v.clone().add(mesh.geometry.userData.offset); return { x: p.x, y: -p.z, z: p.y }; };
+    const dirToDisplay = (d) => new THREE.Vector3(d.x, d.z, -d.y);
+
+    const BLUE = new THREE.Color(0x2459a6), ORANGE = new THREE.Color(0xe8492b);
+
+    function showMesh(buffer) {
+      const geometry = new STLLoader().parse(buffer);
+      const pos = geometry.attributes.position;
+      const n = pos.count / 3;
+      // triangle centres and normals in file coordinates (before the display rotation)
+      fileCenters = new Float32Array(n * 3); fileNormals = new Float32Array(n * 3);
+      const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+      for (let i = 0; i < n; i++) {
+        a.fromBufferAttribute(pos, 3 * i); b.fromBufferAttribute(pos, 3 * i + 1); c.fromBufferAttribute(pos, 3 * i + 2);
+        fileCenters[3 * i] = (a.x + b.x + c.x) / 3; fileCenters[3 * i + 1] = (a.y + b.y + c.y) / 3; fileCenters[3 * i + 2] = (a.z + b.z + c.z) / 3;
+        e1.subVectors(b, a); e2.subVectors(c, a); e1.cross(e2).normalize();
+        fileNormals[3 * i] = e1.x; fileNormals[3 * i + 1] = e1.y; fileNormals[3 * i + 2] = e1.z;
+      }
+      geometry.computeVertexNormals();
+      geometry.rotateX(-Math.PI / 2);
+      geometry.computeBoundingBox();
+      const box = geometry.boundingBox, size = new THREE.Vector3(), center = new THREE.Vector3();
+      box.getSize(size); box.getCenter(center);
+      geometry.userData.offset = new THREE.Vector3(center.x, box.min.y, center.z);
+      geometry.translate(-center.x, -box.min.y, -center.z);
+
+      if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); }
+      if (grid) scene.remove(grid);
+      mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: 0xa9bccf, metalness: 0.05, roughness: 0.6 }));
+      scene.add(mesh);
+      radius = Math.max(size.x, size.y, size.z) || 1;
+      grid = new THREE.GridHelper(radius * 3, 20, 0xb9c1c9, 0xdde2e6);
+      scene.add(grid);
+      homeView = { pos: new THREE.Vector3(radius * 1.4, radius * 1.1, radius * 1.6), target: new THREE.Vector3(0, size.y / 2, 0) };
+      resetView();
+      $("pick-radius").value = +(radius * 0.08).toPrecision(2);
+      $("s-tris").textContent = n.toLocaleString();
+      $("s-size").textContent = [size.x, size.z, size.y].map((v) => v.toFixed(1)).join(" × ");
+      dropzone.hidden = true;
+      $("viewer-hint").hidden = false;
+      $("reset-view").disabled = false;
+      bcs.length = 0; renderBcs();
+      clearFindingMarkers();
+    }
+    function resetView() {
+      if (!homeView) return;
+      camera.position.copy(homeView.pos);
+      controls.target.copy(homeView.target);
+      camera.near = homeView.pos.length() / 1000; camera.far = homeView.pos.length() * 100;
+      camera.updateProjectionMatrix();
+    }
+    $("reset-view").onclick = resetView;
+
+    // ---------- supports and loads (PatchRegion: point + normal + radius, file coordinates)
+    const bcs = [];   // {type: "support"|"load", id, point, normal, radius, ...}
+    let pickMode = null, counter = 0;
+    function setPickMode(mode) {
+      pickMode = pickMode === mode ? null : mode;
+      $("mode-support").setAttribute("aria-pressed", pickMode === "support");
+      $("mode-load").setAttribute("aria-pressed", pickMode === "load");
+      $("viewer-hint").textContent = pickMode ? `Click the part where it is ${pickMode === "support" ? "held" : "pushed or pulled"}` : "Drag to rotate, scroll to zoom";
+    }
+    $("mode-support").onclick = () => setPickMode("support");
+    $("mode-load").onclick = () => setPickMode("load");
+
+    function paint() {
+      if (!mesh) return;
+      // Each support/load is drawn as a disc of the patch radius on the surface: that is the area
+      // select_region_faces (engines/geometry.py) and the FEA use. Triangle colouring would mislead
+      // on coarse STLs, where one triangle can be bigger than the whole patch.
+      for (const m of [...markers.children]) if (m.userData.bc) { markers.remove(m); }
+      for (const bc of bcs) {
+        const n = dirToDisplay(bc.normal).normalize();
+        const disc = new THREE.Mesh(new THREE.CircleGeometry(bc.radius, 40),
+          new THREE.MeshBasicMaterial({ color: bc.type === "support" ? BLUE : ORANGE, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }));
+        disc.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+        disc.position.copy(toDisplay(bc.point)).add(n.clone().multiplyScalar(radius * 0.002));
+        disc.userData.bc = true;
+        markers.add(disc);
+        if (bc.type !== "load") continue;
+        const d = loadDirection(bc);
+        const dir = dirToDisplay(d).normalize();
+        const len = radius * 0.25;
+        const tip = toDisplay(bc.point);
+        const arrow = new THREE.ArrowHelper(dir, tip.clone().sub(dir.clone().multiplyScalar(len)), len, 0xe8492b, len * 0.3, len * 0.15);
+        arrow.userData.bc = true;
+        markers.add(arrow);
+      }
+    }
+    const DIRS = { into: "Into the surface", "0,0,-1": "Down (-Z)", "0,0,1": "Up (+Z)", "1,0,0": "+X", "-1,0,0": "-X", "0,1,0": "+Y", "0,-1,0": "-Y" };
+    function loadDirection(bc) {
+      if (bc.dir === "into") return { x: -bc.normal.x, y: -bc.normal.y, z: -bc.normal.z };
+      const [x, y, z] = bc.dir.split(",").map(Number);
+      return { x, y, z };
+    }
+
+    const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+    let downAt = null;
+    renderer.domElement.addEventListener("pointerdown", (e) => { downAt = [e.clientX, e.clientY]; });
+    renderer.domElement.addEventListener("pointerup", (e) => {
+      if (!mesh || !pickMode || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
+      const r = renderer.domElement.getBoundingClientRect();
+      mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(mouse, camera);
+      const hit = ray.intersectObject(mesh)[0];
+      if (!hit) return;
+      const f = hit.faceIndex;
+      const point = toFile(hit.point);
+      const normal = { x: fileNormals[3 * f], y: fileNormals[3 * f + 1], z: fileNormals[3 * f + 2] };
+      const rad = Math.max(+$("pick-radius").value || radius * 0.08, 1e-6);
+      counter += 1;
+      const bc = pickMode === "support"
+        ? { type: "support", id: "support-" + counter, point, normal, radius: rad, kind: "fixed" }
+        : { type: "load", id: "load-" + counter, point, normal, radius: rad, newtons: 50, dir: "into", label: null, assumed: false };
+      bcs.push(bc);
+      renderBcs();
+    });
+
+    function renderBcs() {
+      const list = $("bc-list");
+      list.replaceChildren();
+      for (const bc of bcs) {
+        const li = document.createElement("li");
+        const tag = document.createElement("span"); tag.className = "tag " + bc.type; tag.textContent = bc.type === "support" ? "Held" : "Load";
+        const where = document.createElement("span"); where.className = "where";
+        where.textContent = `(${bc.point.x.toFixed(1)}, ${bc.point.y.toFixed(1)}, ${bc.point.z.toFixed(1)}) r ${bc.radius}` + (bc.label ? ` · ${bc.label}, assumed` : "");
+        li.append(tag);
+        if (bc.type === "support") {
+          const kind = document.createElement("select");
+          for (const [v, t] of [["fixed", "bolted / glued (fixed)"], ["pinned", "on a pin (can rotate)"], ["roller", "resting on something"]]) {
+            const o = document.createElement("option"); o.value = v; o.textContent = t; kind.appendChild(o);
+          }
+          kind.value = bc.kind; kind.onchange = () => { bc.kind = kind.value; };
+          li.append(kind);
+        } else {
+          const n = document.createElement("input"); n.type = "number"; n.min = "0.01"; n.step = "any"; n.value = bc.newtons; n.style.width = "80px";
+          n.setAttribute("aria-label", "Force in newtons");
+          n.onchange = () => { bc.newtons = +n.value; bc.label = null; bc.assumed = false; renderBcs(); };
+          const unit = document.createElement("span"); unit.textContent = "N";
+          const d = document.createElement("select");
+          for (const [v, t] of Object.entries(DIRS)) { const o = document.createElement("option"); o.value = v; o.textContent = t; d.appendChild(o); }
+          d.value = bc.dir; d.onchange = () => { bc.dir = d.value; paint(); };
+          li.append(n, unit, d);
+        }
+        const rm = document.createElement("button"); rm.className = "remove"; rm.type = "button"; rm.textContent = "remove";
+        rm.onclick = () => { bcs.splice(bcs.indexOf(bc), 1); renderBcs(); };
+        li.append(where, rm);
+        list.appendChild(li);
+      }
+      paint();
+    }
+    $("preset").onchange = () => {
+      const p = options.load_presets.find((x) => x.id === $("preset").value);
+      $("preset").value = "";
+      if (!p) return;
+      const load = [...bcs].reverse().find((b) => b.type === "load");
+      if (!load) { $("submit-state").textContent = "Add a load on the model first, then pick a preset."; return; }
+      load.newtons = p.newtons; load.label = p.label; load.assumed = true;
+      renderBcs();
+    };
+
+    // ---------- upload
+    function fmtBytes(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : (n / 1024).toFixed(0) + " KB"; }
+    async function errorText(res) {
+      try { const j = await res.json(); return typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); }
+      catch { return `${res.status} ${res.statusText}`; }
+    }
+    function setState(id, text, kind = "") { const el = $(id); el.textContent = text; el.className = "state" + (kind ? " " + kind : ""); }
+
+    async function upload(file) {
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith(".stl")) { setState("form-state", "That isn't an .stl file.", "bad"); return; }
+      const buffer = await file.arrayBuffer();
+      try { showMesh(buffer); } catch (err) { setState("form-state", "Couldn't read that STL: " + err.message, "bad"); return; }
+      $("file-name").textContent = file.name;
+      $("s-bytes").textContent = fmtBytes(file.size);
+      $("s-session").textContent = "Uploading…";
+      const form = new FormData();
+      form.append("file", file);
+      form.append("units", units());
+      const res = await fetch("/stl", { method: "POST", body: form });
+      if (!res.ok) { $("s-session").textContent = "Not started"; setState("form-state", "Upload failed: " + await errorText(res), "bad"); return; }
+      const info = await res.json();
+      fileId = info.file_id;
+      $("s-session").textContent = "Active";
+      setState("form-state", "Ready", "ok");
+      $("submit").disabled = false;
+      $("mode-support").disabled = $("mode-load").disabled = false;
+      $("results").hidden = true;
+    }
+    $("pick-file").onclick = () => fileInput.click();
+    dropzone.onclick = () => fileInput.click();
+    fileInput.onchange = () => upload(fileInput.files[0]);
+    viewer.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("drag"); });
+    viewer.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+    viewer.addEventListener("drop", (e) => { e.preventDefault(); dropzone.classList.remove("drag"); upload(e.dataTransfer.files[0]); });
+
+    // ---------- build the AnalysisRequest (server/app/contracts.py)
+    const vec = (s) => { const [x, y, z] = s.split(",").map(Number); return { x, y, z }; };
+    const num = (id) => { const v = $(id).value; return v === "" ? null : Number(v); };
+    function buildRequest() {
+      const p = $("q-process").value;
+      const simOnly = p === "simulation_only";
+      const process_id = simOnly || p === "" ? null : p;
+      const mat = $("q-material").value;
+      const material = mat === "none" ? { kind: "none" } : { kind: "family", family: mat.slice(7), brand_note: $("q-brand").value || null };
+      const process_params = {};
+      if (p === "fdm") process_params.fdm = {
+        printer: $("fdm-printer").value, nozzle_mm: num("fdm-nozzle"), layer_height_mm: num("fdm-layer"),
+        walls: num("fdm-walls"), infill_percent: num("fdm-infill"), orientation_can_change: $("fdm-reorient").checked,
+        build_direction: vec($("fdm-up").value),
+      };
+      if (p === "injection_molding") process_params.molding = { quantity: num("qty"), pull_direction: vec($("pull-dir").value) };
+      if (p.startsWith("cnc")) process_params.cnc = { quantity: num("qty"), min_tool_radius_mm: num("cnc-tool") };
+      const unknownEnv = $("env-unknown").checked;
+      const patch = (bc) => ({ kind: "patch", point: bc.point, normal: bc.normal, radius: bc.radius });
+      return {
+        cad_file_id: fileId,
+        mode: simOnly ? "simulation_only" : "manufacture",
+        application: { category: $("q-app").value, description: $("q-desc").value || null },
+        process_id,
+        material,
+        units: units(),
+        units_confirmed: unitsSel.value !== "unsure",
+        load_nature: $("q-nature").value,
+        loads: bcs.filter((b) => b.type === "load").map((b) => ({
+          id: b.id, region: patch(b), kind: "force", magnitude: b.newtons, direction: loadDirection(b),
+          provenance: { kind: b.assumed ? "assumption" : "user", note: b.label },
+          label: b.label,
+        })),
+        supports: bcs.filter((b) => b.type === "support").map((b) => ({ id: b.id, region: patch(b), kind: b.kind })),
+        environment: {
+          known: !unknownEnv, indoor: unknownEnv ? null : !$("env-outdoor").checked, outdoor_uv: $("env-outdoor").checked,
+          wet: $("env-wet").checked, max_temperature_c: num("env-temp"), chemicals: $("env-chem").value || null,
+        },
+        priorities: [...$("rank").children].map((li) => li.dataset.id),
+        process_params,
+        max_deflection_mm: num("q-deflect"),
+      };
+    }
+
+    function validationText(detail) {
+      if (!Array.isArray(detail)) return String(detail);
+      return detail.map((d) => `${(d.loc || []).slice(1).join(" › ")}: ${d.msg}`).join("; ");
+    }
+
+    // ---------- submit: save answers, then run the geometry checks
+    $("submit").onclick = async () => {
+      if (!fileId) return;
+      $("submit").disabled = true;
+      setState("submit-state", "Saving…");
+      try {
+        let res = await fetch("/api/analysis", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(buildRequest()) });
+        if (res.status === 404) { setState("submit-state", "Your session expired. Upload the file again.", "bad"); return; }
+        if (!res.ok) { const j = await res.json().catch(() => ({})); setState("submit-state", "Check your answers: " + validationText(j.detail), "bad"); return; }
+        const saved = await res.json();
+        setState("submit-state", "Checking the geometry…");
+        res = await fetch("/api/geometry", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        if (!res.ok) { setState("submit-state", "Geometry check failed: " + await errorText(res), "bad"); return; }
+        showResults(saved, await res.json());
+        setState("submit-state", "Saved", "ok");
+      } catch (err) {
+        setState("submit-state", "Couldn't reach the server: " + err.message, "bad");
+      } finally {
+        $("submit").disabled = false;
+      }
+    };
+
+    // ---------- results
+    const WORKFLOWS = {
+      A: "Process chosen: we'll rank materials for it.", B: "Material chosen: we'll rank ways to make it.",
+      C: "Process and material chosen: we'll check the pair.", D: "Nothing chosen: we'll rank material and process pairs.",
+      E: "Simulation only: straight to stress analysis.",
+    };
+    const SEV = { problem: 0xc63a1f, warning: 0x9a6400, info: 0x2459a6 };
+    function clearFindingMarkers() { for (const m of [...markers.children]) if (m.userData.finding) markers.remove(m); }
+    function showFinding(f, li) {
+      document.querySelectorAll(".findings li").forEach((x) => x.classList.remove("active"));
+      li.classList.add("active");
+      clearFindingMarkers();
+      for (const p of f.locations) {
+        const s = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.025, 16, 16), new THREE.MeshBasicMaterial({ color: SEV[f.severity], depthTest: false }));
+        s.renderOrder = 10;
+        s.position.copy(toDisplay(p));
+        s.userData.finding = true;
+        markers.add(s);
+      }
+    }
+    function showResults(saved, report) {
+      $("results").hidden = false;
+      const g = report;
+      const vol = g.volume_mm3 != null ? `, volume ${(g.volume_mm3 / 1000).toFixed(2)} cm³` : "";
+      const wall = g.median_wall_mm != null ? `, typical wall ${g.median_wall_mm.toFixed(2)} mm` : "";
+      $("summary").textContent = `Workflow ${saved.workflow}: ${WORKFLOWS[saved.workflow]} ` +
+        `Part is ${g.extents_mm.x.toFixed(1)} × ${g.extents_mm.y.toFixed(1)} × ${g.extents_mm.z.toFixed(1)} mm${vol}${wall}. ` +
+        (saved.can_run_fea ? "Everything the stress analysis needs is filled in." : "");
+      setState("results-state", `${g.findings.length} findings in ${g.elapsed_s.toFixed(1)} s`);
+      const gaps = $("gaps"); gaps.replaceChildren();
+      for (const gap of saved.gaps) {
+        if (!gap.withheld.length && gap.field !== "operating_temperature") continue;
+        const li = document.createElement("li");
+        li.textContent = gap.withheld.length
+          ? `Missing ${gap.field.replaceAll("_", " ")}: no ${gap.withheld.join(", ")} until it's filled in.`
+          : `No temperature given: ${gap.still_works[0]}.`;
+        gaps.appendChild(li);
+      }
+      const list = $("findings"); list.replaceChildren();
+      for (const f of g.findings) {
+        const li = document.createElement("li");
+        const sev = document.createElement("span"); sev.className = "sev " + f.severity; sev.textContent = f.severity;
+        const title = document.createElement("span"); title.className = "title"; title.textContent = f.title;
+        const p = document.createElement("p"); p.textContent = f.detail;
+        const meta = document.createElement("div"); meta.className = "meta";
+        meta.textContent = `Method reliability on an STL: ${f.reliability}` + (f.locations.length ? ` · ${f.locations.length} marked on the model (click)` : "");
+        li.append(sev, title, p, meta);
+        li.onclick = () => showFinding(f, li);
+        list.appendChild(li);
+      }
+      if (!g.findings.length) { const li = document.createElement("li"); li.textContent = "No issues found."; list.appendChild(li); }
+      $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  </script>
+</body>
+</html>
