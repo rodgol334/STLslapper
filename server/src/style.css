@@ -223,6 +223,8 @@ footer a:first-child { margin-left: 0; }
 .q > label, .q > .q-label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 6px; }
 .q .num { color: var(--accent); font-weight: 800; margin-right: 6px; }
 .q .hint { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+.q > .q-label { font-size: 17px; margin-bottom: 4px; }
+.q > .sub { display: block; font-weight: 600; font-size: 14px; color: var(--ink-2); margin: 16px 0 6px; }
 .q select, .q input[type="number"], .q input[type="text"], .q textarea, .bc-list input, .bc-list select, .pick-bar input {
   font: inherit; font-size: 15px; border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 6px 8px; background: #fff; }
 .q select, .q input[type="text"], .q textarea { width: 100%; }

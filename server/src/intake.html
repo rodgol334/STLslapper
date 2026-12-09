@@ -72,112 +72,45 @@
 
       <!-- ---------- right: the questions (blueprint section 5) -->
       <section class="panel" aria-label="Questions">
-        <div class="panel-head"><h3>About the part</h3><span class="state" id="form-state">Upload a file first</span></div>
+        <div class="panel-head"><h3>Two quick questions</h3><span class="state" id="form-state">Upload a file first</span></div>
         <form class="q-form" id="intake-form" novalidate>
           <div class="q">
-            <label for="q-process"><span class="num">1</span>What are you planning to do with this design?</label>
+            <div class="q-label"><span class="num">1</span>About the part</div>
+
+            <label class="sub" for="q-process">How will you make it?</label>
             <select id="q-process"></select>
-            <p class="hint">Pick "simulation only" if you already know the material and just want stresses.</p>
-            <div class="followups" id="fu-fdm" hidden>
-              <h4>3D printing (FDM) details</h4>
-              <div class="q">
-                <label for="fdm-printer">Printer</label>
-                <select id="fdm-printer"></select>
-              </div>
-              <div class="q">
-                <div class="q-label">Settings <span class="muted" style="font-weight:400">(defaults are typical)</span></div>
-                <div class="row">
-                  <label>Nozzle (mm)<input type="number" id="fdm-nozzle" value="0.4" step="0.1" min="0.1" max="2"></label>
-                  <label>Layer (mm)<input type="number" id="fdm-layer" value="0.2" step="0.04" min="0.04" max="1"></label>
-                </div>
-                <div class="row" style="margin-top:8px">
-                  <label>Walls<input type="number" id="fdm-walls" value="2" step="1" min="1" max="20"></label>
-                  <label>Infill (%)<input type="number" id="fdm-infill" value="15" step="5" min="0" max="100"></label>
-                  <label>Pattern<select id="fdm-pattern"><option value="grid">Grid</option><option value="gyroid">Gyroid</option><option value="rectilinear">Rectilinear</option></select></label>
-                </div>
-              </div>
-              <div class="q">
-                <label for="fdm-up">Which way is up on the print bed?</label>
-                <select id="fdm-up">
-                  <option value="0,0,1">+Z (as the file is)</option><option value="0,0,-1">-Z</option>
-                  <option value="1,0,0">+X</option><option value="-1,0,0">-X</option>
-                  <option value="0,1,0">+Y</option><option value="0,-1,0">-Y</option>
-                </select>
-                <label style="font-weight:400; display:block; margin-top:6px"><input type="checkbox" id="fdm-reorient" checked> The orientation can change</label>
-              </div>
-            </div>
-            <div class="followups" id="fu-qty" hidden>
-              <h4 id="fu-qty-title">Production details</h4>
-              <div class="q">
-                <div class="row">
-                  <label>Quantity<input type="number" id="qty" value="1000" min="1" step="1"></label>
-                  <label id="tool-wrap">Smallest tool radius (mm)<input type="number" id="cnc-tool" value="1.5" min="0.1" step="0.5"></label>
-                </div>
-                <div class="row" id="pull-wrap" style="margin-top:8px">
-                  <label>Mold opens along
-                    <select id="pull-dir"><option value="0,0,1">Z</option><option value="1,0,0">X</option><option value="0,1,0">Y</option></select>
-                  </label>
-                </div>
-              </div>
-            </div>
-          </div>
 
-          <div class="q">
-            <label for="q-material"><span class="num">2</span>Do you have a material in mind?</label>
-            <div class="row">
-              <select id="q-material"></select>
-              <input type="text" id="q-brand" placeholder="Brand and colour (optional)" maxlength="120">
-            </div>
-          </div>
+            <label class="sub" for="q-material">Filament or material</label>
+            <select id="q-material"></select>
 
-          <div class="q">
-            <label for="q-app"><span class="num">3</span>What does the part do?</label>
-            <select id="q-app"></select>
-            <textarea id="q-desc" maxlength="2000" placeholder="For example: a wall bracket that holds a 3 kg speaker outside" style="margin-top:8px"></textarea>
-          </div>
+            <label class="sub" for="q-desc">What does it do?</label>
+            <textarea id="q-desc" maxlength="2000" placeholder="For example: a wall bracket that holds a 3 kg speaker outside. It gets bumped now and then."></textarea>
+            <p class="hint">One or two sentences. Say what it holds and how: a steady weight, loaded over and over, or knocked and dropped.</p>
 
-          <div class="q">
-            <label for="q-units"><span class="num">4</span>What units is the file in?</label>
+            <label class="sub" for="q-units">What units is the file in?</label>
             <select id="q-units">
               <option value="mm">Millimetres</option><option value="in">Inches</option><option value="m">Metres</option><option value="unsure">Not sure (assume mm)</option>
             </select>
-            <p class="hint">STL files don't store units. A wrong answer makes every size and stress wrong by 25 to 1000 times.</p>
           </div>
 
           <div class="q">
-            <div class="q-label"><span class="num">5</span>Where is it held, and where is it pushed or pulled?</div>
-            <p class="hint" style="margin-top:0">Use the two buttons under the model, then click the part. Each load gets a force and a direction in the list under the model. Not sure how hard it's pushed? Pick a typical load:</p>
-            <div class="row" style="margin-top:6px">
-              <select id="preset"><option value="">Pick a typical load (marked as an assumption)</option></select>
-            </div>
-          </div>
+            <div class="q-label"><span class="num">2</span>How it's used</div>
 
-          <div class="q">
-            <label for="q-nature"><span class="num">6</span>How is it loaded?</label>
-            <select id="q-nature"></select>
-          </div>
+            <div class="sub">Where it's held and pushed</div>
+            <p class="hint" style="margin-top:0">Use the two buttons under the model, then click the part. Not sure how hard it's pushed? Pick a typical load:</p>
+            <select id="preset" style="margin-top:6px"><option value="">Pick a typical load (marked as an assumption)</option></select>
 
-          <div class="q">
-            <div class="q-label"><span class="num">7</span>Where will it be used?</div>
-            <div class="checks">
-              <label><input type="checkbox" id="env-outdoor"> Outdoors (sun)</label>
-              <label><input type="checkbox" id="env-wet"> Wet</label>
-              <label><input type="checkbox" id="env-unknown"> Don't know</label>
-            </div>
-            <div class="row" style="margin-top:8px">
-              <label>Hottest it gets (&deg;C)<input type="number" id="env-temp" placeholder="room temperature" min="-100" max="1500"></label>
-              <label>Chemicals<input type="text" id="env-chem" placeholder="none" maxlength="200"></label>
-            </div>
-          </div>
+            <label class="sub" for="q-env">Where will it be used?</label>
+            <select id="q-env">
+              <option value="indoor">Indoors</option>
+              <option value="outdoor">Outdoors, in the sun</option>
+              <option value="wet">Outdoors or somewhere wet</option>
+              <option value="hot">Somewhere hot, like a car in summer (about 60 &deg;C)</option>
+              <option value="unknown">Don't know</option>
+            </select>
 
-          <div class="q">
-            <div class="q-label"><span class="num">8</span>Rank what matters most</div>
+            <div class="sub">Rank what matters most</div>
             <ol class="rank" id="rank"></ol>
-          </div>
-
-          <div class="q">
-            <label for="q-deflect">How far can it bend before it's a problem? <span class="muted" style="font-weight:400">(optional, mm)</span></label>
-            <input type="number" id="q-deflect" min="0" step="0.5" placeholder="no limit">
           </div>
         </form>
         <div class="form-actions">
@@ -241,9 +174,6 @@
       options = await (await fetch("/api/intake/options")).json();
       const proc = $("q-process");
       fill(proc, [{ id: "", label: "Not sure yet" }, ...options.processes, { id: "simulation_only", label: "Simulation only" }]);
-      fill($("q-app"), options.applications);
-      fill($("q-nature"), options.load_natures);
-      fill($("fdm-printer"), options.printers);
       const mat = $("q-material");
       fill(mat, [{ id: "none", label: "No preference" }], (x) => x.id);
       fill(mat, options.material_families, (f) => "family:" + f, (f) => MATERIAL_NAMES[f] || f);
@@ -260,17 +190,6 @@
         li.append(span, up, dn);
         rank.appendChild(li);
       }
-      proc.onchange = showFollowups;
-      showFollowups();
-    }
-    function showFollowups() {
-      const p = $("q-process").value;
-      $("fu-fdm").hidden = p !== "fdm";
-      const qty = ["injection_molding", "cnc_milling", "cnc_turning"].includes(p);
-      $("fu-qty").hidden = !qty;
-      $("tool-wrap").hidden = !p.startsWith("cnc");
-      $("pull-wrap").hidden = p !== "injection_molding";
-      $("fu-qty-title").textContent = p === "injection_molding" ? "Injection molding details" : "CNC details";
     }
     loadOptions();
 
@@ -516,27 +435,20 @@
       const simOnly = p === "simulation_only";
       const process_id = simOnly || p === "" ? null : p;
       const mat = $("q-material").value;
-      const material = mat === "none" ? { kind: "none" } : { kind: "family", family: mat.slice(7), brand_note: $("q-brand").value || null };
-      const process_params = {};
-      if (p === "fdm") process_params.fdm = {
-        printer: $("fdm-printer").value, nozzle_mm: num("fdm-nozzle"), layer_height_mm: num("fdm-layer"),
-        walls: num("fdm-walls"), infill_percent: num("fdm-infill"), infill_pattern: $("fdm-pattern").value,
-        orientation_can_change: $("fdm-reorient").checked,
-        build_direction: vec($("fdm-up").value),
-      };
-      if (p === "injection_molding") process_params.molding = { quantity: num("qty"), pull_direction: vec($("pull-dir").value) };
-      if (p.startsWith("cnc")) process_params.cnc = { quantity: num("qty"), min_tool_radius_mm: num("cnc-tool") };
-      const unknownEnv = $("env-unknown").checked;
+      const material = mat === "none" ? { kind: "none" } : { kind: "family", family: mat.slice(7) };
+      // Printer settings aren't asked any more: FDM uses typical defaults (0.4 mm nozzle,
+      // 0.2 mm layers, 2 walls, 15% infill, printed as the file sits).
+      const process_params = p === "fdm" ? { fdm: {} } : {};
+      const env = $("q-env").value;
       const patch = (bc) => ({ kind: "patch", point: bc.point, normal: bc.normal, radius: bc.radius });
       return {
         cad_file_id: fileId,
         mode: simOnly ? "simulation_only" : "manufacture",
-        application: { category: $("q-app").value, description: $("q-desc").value || null },
+        application: { category: "other", description: $("q-desc").value.trim() || null },
         process_id,
         material,
         units: units(),
         units_confirmed: unitsSel.value !== "unsure",
-        load_nature: $("q-nature").value,
         loads: bcs.filter((b) => b.type === "load").map((b) => ({
           id: b.id, region: patch(b), kind: "force", magnitude: b.newtons, direction: loadDirection(b),
           provenance: { kind: b.assumed ? "assumption" : "user", note: b.label },
@@ -544,12 +456,11 @@
         })),
         supports: bcs.filter((b) => b.type === "support").map((b) => ({ id: b.id, region: patch(b), kind: b.kind })),
         environment: {
-          known: !unknownEnv, indoor: unknownEnv ? null : !$("env-outdoor").checked, outdoor_uv: $("env-outdoor").checked,
-          wet: $("env-wet").checked, max_temperature_c: num("env-temp"), chemicals: $("env-chem").value || null,
+          known: env !== "unknown", indoor: env === "unknown" ? null : env === "indoor" || env === "hot",
+          outdoor_uv: env === "outdoor", wet: env === "wet", max_temperature_c: env === "hot" ? 60 : null,
         },
         priorities: [...$("rank").children].map((li) => li.dataset.id),
         process_params,
-        max_deflection_mm: num("q-deflect"),
       };
     }
 
