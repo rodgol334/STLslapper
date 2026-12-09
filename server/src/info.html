@@ -49,8 +49,9 @@
           <h2>How it's built</h2>
           <p>A Python server (FastAPI) takes your STL, measures it with trimesh, and passes the numbers and your question to Google's Gemini.
             The 3D view in your browser uses three.js.</p>
-          <p>We're also training our own stress model in PyTorch. When it's ready, its prediction goes to Gemini too, and the
-            viewer will colour the part by stress.</p>
+          <p>When you <a href="/analyze">set up an analysis</a>, it also runs rule-based geometry checks and a finite element stress
+            simulation (gmsh meshes the part, scikit-fem solves it) and colours the part by stress. Our own strength model, built
+            in PyTorch, then corrects the failure load for how 3D printing weakens a part.</p>
         </div>
         <div class="prose">
           <h2>Your files</h2>
@@ -66,8 +67,9 @@
         <h2>Roadmap</h2>
         <ol class="roadmap">
           <li><span class="when now">Done</span><div><b>Website and questions</b><p>Upload an STL, click a spot and ask Gemini about it.</p></div></li>
-          <li><span class="when next">Next</span><div><b>Train the stress model</b><p>Aiming to start training by winter break.</p></div></li>
-          <li><span class="when">Later</span><div><b>Stress colouring</b><p>Show the predicted stress on the model in the viewer.</p></div></li>
+          <li><span class="when now">Done</span><div><b>Geometry checks</b><p>Weak spots, wall thickness, holes, printability and manufacturability.</p></div></li>
+          <li><span class="when now">Done</span><div><b>Stress simulation and colouring</b><p>Finite element analysis from the supports and loads you mark, shown on the model.</p></div></li>
+          <li><span class="when next">Next</span><div><b>Train the strength model on real tests</b><p>The first version runs on test data; next it learns from parts we print and break.</p></div></li>
           <li><span class="when">Later</span><div><b>Suggested fixes</b><p>Propose changes to the STL that make it stronger.</p></div></li>
         </ol>
       </div>
@@ -76,7 +78,7 @@
 
   <footer><div class="wrap">
     <span>STL Slapper, made by Hood Hackers</span>
-    <span><a href="/">Home</a><a href="/slap">Check a part</a><a href="https://github.com/rodgol334/STLslapper">GitHub</a></span>
+    <span><a href="/">Home</a><a href="/slap">Check a part</a><a href="/analyze">Set up an analysis</a><a href="https://github.com/rodgol334/STLslapper">GitHub</a></span>
   </div></footer>
 </body>
 </html>

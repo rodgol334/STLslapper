@@ -4,14 +4,14 @@ Upload an STL, say what the part has to do, mark where it is held and loaded, an
 
 ## Running it
 
-1. Copy `.env.example` to `.env` and fill in the keys:
+1. Copy `.env.example` to `.env` and fill in the keys. This step is optional: without `.env` the site still runs, just without chat and the public link.
 
    | Key | Required | Notes |
    |---|---|---|
    | `GEMINI_API_KEY` | no | From https://aistudio.google.com/apikey. Without it the chat answers `503`; everything else works. |
    | `NGROK_AUTHTOKEN` | no, only for public access | From https://dashboard.ngrok.com/get-started/your-authtoken. Without it the server is only reachable from the machine it runs on. |
    | `NGROK_DOMAIN` | no | A reserved ngrok domain, e.g. `my-app.ngrok-free.app`. |
-   | `GEMINI_MODEL` | no | Defaults to `gemini-2.5-flash`. |
+   | `GEMINI_MODEL` | no | Defaults to `gemini-3.5-flash-lite` (Google retired `gemini-2.5-flash` for new keys). |
    | `HOST`, `PORT` | no | Default to `127.0.0.1` and `8000`. |
 
 2. Start it:
@@ -23,7 +23,9 @@ Upload an STL, say what the part has to do, mark where it is held and loaded, an
    Open http://localhost:8000. If ngrok is configured, the public URL is printed in the log.
    The container installs the CPU-only build of PyTorch (no CUDA download).
 
-   To run without Docker instead: `pip install torch --index-url https://download.pytorch.org/whl/cpu`, then `pip install -r server/requirements.txt`, then `python app/main.py` from the `server/` folder.
+   This works the same on Windows, macOS (Intel and Apple Silicon) and Linux. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine on Linux) and start it first. The image is always built for x86_64 because gmsh, used by the stress analysis, has no Linux arm64 build. On Apple Silicon and Windows on Arm, Docker Desktop runs it through emulation automatically, so the first build and the stress analysis are slower there. On an arm64 Linux machine without Docker Desktop, enable emulation once with `docker run --privileged --rm tonistiigi/binfmt --install amd64`.
+
+   To run without Docker instead: `pip install torch --index-url https://download.pytorch.org/whl/cpu`, then `pip install -r server/requirements.txt`, then `python app/main.py` from the `server/` folder. gmsh has pip wheels for Windows, macOS and x86_64 Linux, but not for arm64 Linux.
 
 3. Tests: `pip install -r requirements-dev.txt`, then `pytest` from the repo root. The FEA tests take about 1.5 minutes.
 

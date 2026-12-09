@@ -64,7 +64,7 @@ code, .mono { font-family: var(--mono); font-size: .88em; }
 .intro-band { background: var(--tint); border-bottom: 1px solid #dbe4ee; }
 .intro { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; padding-top: 64px; padding-bottom: 56px; align-items: start; }
 .intro .lead { font-size: 20px; color: var(--ink-2); max-width: 34em; }
-.intro .actions { display: flex; gap: 22px; align-items: center; margin-top: 28px; }
+.intro .actions { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; margin-top: 28px; }
 
 /* example exchange shown next to the intro */
 .example { border: 1px solid var(--line); border-radius: var(--radius); margin: 0; }
