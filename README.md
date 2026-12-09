@@ -25,7 +25,7 @@ Upload an STL, say what the part has to do, mark where it is held and loaded, an
 
    To run without Docker instead: `pip install torch --index-url https://download.pytorch.org/whl/cpu`, then `pip install -r server/requirements.txt`, then `python app/main.py` from the `server/` folder.
 
-3. Tests: `pip install -r requirements-dev.txt`, then `pytest` from the repo root.
+3. Tests: `pip install -r requirements-dev.txt`, then `pytest` from the repo root. The FEA tests take about 1.5 minutes.
 
 ## Endpoints
 
@@ -126,6 +126,7 @@ server/
 │   ├── contracts.py    # shared Pydantic data contract (loads, supports, materials, findings)
 │   ├── api/intake.py   # intake and geometry endpoints
 │   ├── engines/geometry.py  # geometry checks and region selection
+│   ├── engines/fea/    # FEA: gmsh meshing + scikit-fem solve -> stress, safety factor, weak spots (see its README)
 │   ├── mesh_utils.py   # mesh transforms for the stress model (not written yet)
 │   └── model.py        # PyTorch stress model (not written yet)
 └── src/                # HTML pages and style.css (home, slap = upload + 3D viewer + chat, intake = set up an analysis, info = about)

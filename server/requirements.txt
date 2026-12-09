@@ -11,6 +11,9 @@ scipy>=1.11       # trimesh: mesh repair, proximity
 shapely>=2.0      # trimesh: cross sections and hole detection
 networkx>=3.2     # trimesh: connected bodies
 rtree>=1.2        # trimesh: ray casts for wall thickness
+gmsh>=4.13        # FEA: STL -> tetrahedral mesh (needs libGLU and a few X libs on Linux, see Dockerfile)
+scikit-fem>=10.0  # FEA: linear elasticity solve
+pyamg>=5.0        # FEA: multigrid solver for very large meshes
 # PyTorch: in Docker the CPU-only wheel is installed first (see Dockerfile).
 # Locally, for a small CPU-only install:  pip install torch --index-url https://download.pytorch.org/whl/cpu
 torch>=2.4
