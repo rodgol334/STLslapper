@@ -5,96 +5,78 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>About | STL Slapper</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Lexend+Deca:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <nav class="nav"><div class="wrap">
-    <a class="logo" href="/"><span class="logo-mark">&#9995;</span>STL Slapper</a>
-    <div class="nav-links">
+  <header class="site-head"><div class="wrap">
+    <a class="brand" href="/">STL Slapper<span>.</span></a>
+    <nav class="site-nav">
       <a href="/">Home</a>
-      <a href="/slap">Analyze an STL</a>
-      <a href="/info" class="active">About</a>
-    </div>
-    <a class="btn btn-primary" href="/slap">Upload an STL</a>
-  </div></nav>
+      <a href="/slap">Check a part</a>
+      <a href="/info" aria-current="page">About</a>
+    </nav>
+  </div></header>
 
-  <main class="wrap">
-    <div class="crumbs"><a href="/">STL Slapper</a> &rsaquo; About</div>
-    <section class="hero">
-      <div class="eyebrow">About us</div>
-      <h1>We're Hood Hackers</h1>
-      <p class="lead">A student team building an AI that tells you where your 3D-printed parts will break, and how to make them stronger.</p>
+  <main>
+    <div class="wrap page-title">
+      <h1>About STL Slapper</h1>
+    </div>
+
+    <section class="wrap" id="mission" style="padding-bottom: 40px"><div class="prose">
+      <p style="font-size: 20px; color: var(--ink)">We're Hood Hackers, a student team. STL Slapper is for people who design
+        and print parts but aren't engineers. It tells them where a part will fail and how to fix it before they print it,
+        without expensive simulation software.</p>
+      <p class="note">Draft mission statement. Replace it with the team's own words in server/src/info.html.</p>
+    </div></section>
+
+    <section class="block">
+      <div class="wrap">
+        <h2>The team</h2>
+        <table class="people">
+          <tr><td>Andrew</td><td>Server, Gemini and the ngrok tunnel</td></tr>
+          <tr><td>Arthur</td><td>Team member</td></tr>
+          <tr><td>Ansh</td><td>Website</td></tr>
+        </table>
+        <p class="note">Check the names and roles.</p>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="wrap two-col">
+        <div class="prose">
+          <h2>How it's built</h2>
+          <p>A Python server (FastAPI) takes your STL, measures it with trimesh, and passes the numbers and your question to Google's Gemini.
+            The 3D view in your browser uses three.js.</p>
+          <p>We're also training our own stress model in PyTorch. When it's ready, its prediction goes to Gemini too, and the
+            viewer will colour the part by stress.</p>
+        </div>
+        <div class="prose">
+          <h2>Your files</h2>
+          <p>Your STL is kept only in the server's memory. It's never written to disk, and it's deleted 10 minutes after your last
+            upload or question.</p>
+          <p>The code is open on <a href="https://github.com/rodgol334/STLslapper">GitHub</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <div class="wrap">
+        <h2>Roadmap</h2>
+        <ol class="roadmap">
+          <li><span class="when now">Done</span><div><b>Website and questions</b><p>Upload an STL, click a spot and ask Gemini about it.</p></div></li>
+          <li><span class="when">Next</span><div><b>Train the stress model</b><p>Aiming to start training by winter break.</p></div></li>
+          <li><span class="when">Later</span><div><b>Stress colouring</b><p>Show the predicted stress on the model in the viewer.</p></div></li>
+          <li><span class="when">Later</span><div><b>Suggested fixes</b><p>Propose changes to the STL that make it stronger.</p></div></li>
+        </ol>
+      </div>
     </section>
   </main>
 
-  <section class="section alt" id="mission">
-    <div class="wrap">
-      <div class="eyebrow">Our mission</div>
-      <p class="mission">To make strong parts possible for everyone. STL Slapper gives makers who aren't engineers the kind of structural
-        feedback that used to need expensive simulation software and years of training.</p>
-      <div class="todo">Draft mission statement. Edit this in server/src/info.html once the team agrees on the final wording.</div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="wrap">
-      <div class="section-head"><div><div class="eyebrow">The team</div><h2>Who's behind the slap</h2></div></div>
-      <div class="team">
-        <div class="card member"><div class="avatar t1">A</div><h4>Andrew</h4><span class="by">Server, Gemini and tunnel</span></div>
-        <div class="card member"><div class="avatar t2">A</div><h4>Arthur</h4><span class="by">Team member</span></div>
-        <div class="card member"><div class="avatar t3">A</div><h4>Ansh</h4><span class="by">Website and design</span></div>
-      </div>
-      <div class="todo">Check the names and roles, and add photos if you want them.</div>
-    </div>
-  </section>
-
-  <section class="section alt">
-    <div class="wrap">
-      <div class="section-head"><div><div class="eyebrow">How it's built</div><h2>Under the hood</h2></div></div>
-      <div class="collections">
-        <div class="collection"><div class="num">1</div><h3>Our stress model</h3>
-          <p>A PyTorch model we're training to predict where a mesh is under the most stress, so we can show weak spots as a heat map.</p></div>
-        <div class="collection"><div class="num">2</div><h3>Gemini</h3>
-          <p>Google's Gemini reads the geometry check and the stress model's results, then answers your questions in plain language.</p></div>
-        <div class="collection"><div class="num">3</div><h3>Private by default</h3>
-          <p>Your STL lives only in the server's memory and is erased 10 minutes after you stop using it.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="wrap">
-      <div class="section-head"><div><div class="eyebrow">Roadmap</div><h2>Where we're headed</h2></div></div>
-      <div class="timeline">
-        <div class="step"><h4>Website and AI chat</h4><p>Upload an STL, click a spot and ask Gemini about it.</p></div>
-        <div class="step"><h4>Train the stress model</h4><p>Target: ready to train by winter break.</p></div>
-        <div class="step"><h4>Weak spot heat maps</h4><p>Colour the model by predicted stress right in the viewer.</p></div>
-        <div class="step"><h4>Automatic fixes</h4><p>Suggest, and eventually make, the changes that make the STL stronger.</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" style="padding-top:0">
-    <div class="wrap">
-      <div class="cta">
-        <div><h2>See it in action</h2><p>Upload an STL and ask where it's weakest.</p></div>
-        <a class="btn btn-primary" href="/slap">Try STL Slapper</a>
-      </div>
-    </div>
-  </section>
-
-  <footer>
-    <div class="wrap">
-      <div class="cols">
-        <div><a class="logo" href="/"><span class="logo-mark">&#9995;</span>STL Slapper</a>
-          <p>AI structural feedback for 3D models. Built by Hood Hackers.</p></div>
-        <div><h5>Product</h5><a href="/slap">Analyze an STL</a><a href="/#features">Features</a><a href="/#how">How it works</a></div>
-        <div><h5>Team</h5><a href="/info">About us</a><a href="/info#mission">Mission</a></div>
-        <div><h5>Code</h5><a href="https://github.com/rodgol334/STLslapper">GitHub</a></div>
-      </div>
-      <div class="legal"><span>&copy; 2026 Hood Hackers</span><span>Feedback is AI-generated. Always test critical parts.</span></div>
-    </div>
-  </footer>
+  <footer><div class="wrap">
+    <span>STL Slapper, made by Hood Hackers</span>
+    <span><a href="/">Home</a><a href="/slap">Check a part</a><a href="https://github.com/rodgol334/STLslapper">GitHub</a></span>
+  </div></footer>
 </body>
 </html>
