@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from dotenv import find_dotenv, load_dotenv
 from fastapi import Cookie, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
@@ -248,6 +249,7 @@ async def lifespan(_: FastAPI):
     # ensures there is a gemini key, cleans ngrok if its off. 
 
 app = FastAPI(title="STL Stress Server", lifespan=lifespan)
+app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")  # style.css and other page assets
 
 # ---------------------------------------------------------------- pages
 @app.get("/")
