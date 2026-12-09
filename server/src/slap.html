@@ -25,11 +25,12 @@
     </nav>
   </div></header>
 
+  <div class="title-band"><div class="wrap page-title">
+    <h1 style="font-size: 36px">Check a part</h1>
+    <p>Upload an STL. Click a spot on the model to ask about that spot, or just ask about the whole part.</p>
+  </div></div>
+
   <main class="wrap">
-    <div class="page-title">
-      <h1 style="font-size: 36px">Check a part</h1>
-      <p>Upload an STL. Click a spot on the model to ask about that spot, or just ask about the whole part.</p>
-    </div>
 
     <div class="workspace">
       <section class="panel" aria-label="3D view">
@@ -101,6 +102,9 @@
     const $ = (id) => document.getElementById(id);
     const viewer = $("viewer"), dropzone = $("dropzone"), fileInput = $("file-input");
     const log = $("chat-log"), promptBox = $("prompt"), sendBtn = $("send");
+    // A question picked on the home page arrives as ?q=... and is waiting in the box after upload.
+    const startQ = new URLSearchParams(location.search).get("q");
+    if (startQ) promptBox.value = startQ.slice(0, 3500);
 
     // ---------- three.js scene
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
