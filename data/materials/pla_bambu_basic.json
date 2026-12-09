@@ -1,0 +1,72 @@
+{
+  "name": "Bambu PLA Basic (TDS V2.0), flexural strength basis",
+  "youngs_modulus": {
+    "value": 2680000000.0,
+    "unit": "Pa",
+    "provenance": {
+      "kind": "datasheet",
+      "source_id": "bambu-pla-basic-tds-v2",
+      "note": "ISO 527 X-Y, 2680 +/- 130 MPa"
+    }
+  },
+  "poissons_ratio": {
+    "value": 0.35,
+    "unit": "1",
+    "provenance": {
+      "kind": "assumption",
+      "source_id": "assumption-pla-poisson",
+      "note": "typical PLA value, not on the TDS"
+    }
+  },
+  "tensile_strength": {
+    "value": 76000000.0,
+    "unit": "Pa",
+    "provenance": {
+      "kind": "datasheet",
+      "source_id": "bambu-pla-basic-tds-v2",
+      "note": "ISO 178 bending strength. Used as the failure stress because every Sprint 1 test is a bending test. X-Y."
+    }
+  },
+  "density": {
+    "value": 1240.0,
+    "unit": "kg/m^3",
+    "provenance": {
+      "kind": "datasheet",
+      "source_id": "bambu-pla-basic-tds-v2",
+      "note": "ISO 1183"
+    }
+  },
+  "youngs_modulus_across": {
+    "value": 2160000000.0,
+    "unit": "Pa",
+    "provenance": {
+      "kind": "datasheet",
+      "source_id": "bambu-pla-basic-tds-v2",
+      "note": "ISO 527 Z, 2160 +/- 90 MPa"
+    }
+  },
+  "poissons_ratio_across": {
+    "value": 0.35,
+    "unit": "1",
+    "provenance": {
+      "kind": "assumption",
+      "source_id": "assumption-pla-poisson",
+      "note": "typical PLA value, not on the TDS"
+    }
+  },
+  "tensile_strength_across": {
+    "value": 68000000.0,
+    "unit": "Pa",
+    "provenance": {
+      "kind": "datasheet",
+      "source_id": "bambu-pla-basic-tds-v2",
+      "note": "ISO 178 bending strength. Used as the failure stress because every Sprint 1 test is a bending test. Z."
+    }
+  },
+  "build_direction": {
+    "x": 0,
+    "y": 0,
+    "z": 1
+  },
+  "confidence": "estimated"
+}

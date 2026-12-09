@@ -21,13 +21,15 @@
     <nav class="site-nav">
       <a href="/">Home</a>
       <a href="/slap" aria-current="page">Check a part</a>
+      <a class="nav-cta" href="/analyze">Analyze a part</a>
       <a href="/info">About</a>
     </nav>
   </div></header>
 
   <div class="title-band"><div class="wrap page-title">
     <h1 style="font-size: 36px">Check a part</h1>
-    <p>Upload an STL. Click a spot on the model to ask about that spot, or just ask about the whole part.</p>
+    <p>Upload an STL. Click a spot on the model to ask about that spot, or just ask about the whole part.
+      For geometry checks and a stress simulation, <a href="/analyze">analyze the part</a> instead.</p>
   </div></div>
 
   <main class="wrap">
@@ -36,7 +38,11 @@
       <section class="panel" aria-label="3D view">
         <div class="panel-head">
           <h3 id="file-name">No file yet</h3>
-          <div style="display:flex; gap:8px">
+          <div style="display:flex; gap:8px; align-items:center">
+            <label class="state" for="units">File units</label>
+            <select id="units" title="STL files don't store units">
+              <option value="mm">mm</option><option value="in">inches</option><option value="m">metres</option>
+            </select>
             <button class="btn btn-plain btn-sm" id="reset-view" disabled>Reset view</button>
             <button class="btn btn-plain btn-sm" id="pick-file">Choose file</button>
           </div>
@@ -52,7 +58,7 @@
         </div>
         <dl class="stats">
           <div><dt>Triangles</dt><dd id="s-tris">&ndash;</dd></div>
-          <div><dt>Size X &times; Y &times; Z (mm)</dt><dd id="s-size">&ndash;</dd></div>
+          <div><dt>Size X &times; Y &times; Z (<span id="size-unit">mm</span>)</dt><dd id="s-size">&ndash;</dd></div>
           <div><dt>File size</dt><dd id="s-bytes">&ndash;</dd></div>
           <div><dt>Session</dt><dd id="s-session">&ndash;</dd></div>
         </dl>
@@ -84,14 +90,14 @@
       <table>
         <tr><td>Geometry check</td><td class="state ok">Running</td><td>Size, triangle count, surface area, volume, and whether the mesh is closed (watertight).</td></tr>
         <tr><td>Gemini</td><td class="state ok">Running</td><td>Reads the geometry check and answers your questions.</td></tr>
-        <tr><td>Our stress model</td><td class="state">In training</td><td>Will predict where the part is under the most stress and colour the model to show it.</td></tr>
+        <tr><td>Stress simulation and strength model</td><td class="state ok">Available</td><td>Runs on the <a href="/analyze">Analyze a part</a> page, where you mark where the part is held and loaded. It colours the model by stress and estimates the load that breaks it.</td></tr>
       </table>
     </section>
   </main>
 
   <footer><div class="wrap">
     <span>Your STL is deleted 10 minutes after you stop using it.</span>
-    <span><a href="/">Home</a><a href="/info">About</a><a href="https://github.com/rodgol334/STLslapper">GitHub</a></span>
+    <span><a href="/">Home</a><a href="/analyze">Analyze a part</a><a href="/info">About</a><a href="https://github.com/rodgol334/STLslapper">GitHub</a></span>
   </div></footer>
 
   <script type="module">
@@ -211,6 +217,7 @@
 
     async function upload(file) {
       if (!file) return;
+      lastFile = file;
       if (!file.name.toLowerCase().endsWith(".stl")) { addMsg("system", "That isn't an .stl file."); return; }
       const buffer = await file.arrayBuffer();
       try { showMesh(buffer); } catch (err) { addMsg("system", "Couldn't read that STL in the browser: " + err.message); return; }
@@ -221,6 +228,7 @@
 
       const form = new FormData();
       form.append("file", file);
+      form.append("units", $("units").value);
       const res = await fetch("/stl", { method: "POST", body: form });
       if (!res.ok) {
         $("s-session").textContent = "Not started";
@@ -234,6 +242,14 @@
       $("s-session").textContent = "Active";
       setChat(true, "Ready");
     }
+    // Units are sent with the upload; changing them later updates the session (the next answer uses them).
+    let lastFile = null;
+    $("units").onchange = async () => {
+      $("size-unit").textContent = $("units").value;
+      if (!lastFile) return;
+      const res = await fetch("/api/units", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ units: $("units").value }) });
+      if (res.ok) addMsg("system", `Units set to ${$("units").value}. The next answer uses them.`);
+    };
     $("pick-file").onclick = () => fileInput.click();
     dropzone.onclick = () => fileInput.click();
     fileInput.onchange = () => upload(fileInput.files[0]);

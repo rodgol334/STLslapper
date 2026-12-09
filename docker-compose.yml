@@ -1,6 +1,23 @@
 services:
   server:
+    # Always build the x86_64 (amd64) image. gmsh, which meshes parts for the
+    # stress analysis, publishes no Linux arm64 wheel, so an arm64 image can't
+    # install it. Intel/AMD machines run this image natively; Apple Silicon Macs
+    # and Windows on Arm run it through Docker Desktop's emulation (Rosetta).
+    platform: linux/amd64
     build:
       context: .
       dockerfile: server/Dockerfile
-    env_file: .env
+    # .env is optional: without it the site runs with no chat and no ngrok tunnel.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Inside the container the server must listen on every interface, or the
+      # published port below can't reach it. This overrides HOST from .env.
+      HOST: 0.0.0.0
+      PORT: "8000"
+    ports:
+      # Published on this machine only: open http://localhost:8000
+      # (ngrok, when configured, provides the public HTTPS address).
+      - "127.0.0.1:8000:8000"
