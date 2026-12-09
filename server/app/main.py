@@ -38,6 +38,7 @@ from pyngrok import ngrok
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mesh_utils  # noqa: E402,F401  (used by run_stress_model once written)
 import model as stress_model  # noqa: E402,F401
+import torch  # noqa: E402
 import trimesh  # noqa: E402
 
 load_dotenv(find_dotenv())
@@ -60,15 +61,10 @@ MAX_SESSIONS = 100               # caps total RAM use
 MAX_PROMPT_CHARS = 4000
 SWEEP_EVERY_S = 30
 COOKIE_NAME = "stl_session"
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # GPU if available
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 
-SYSTEM_PROMPT = (
-    "You are an assistant that helps users understand 3D-printable parts and "
-    "where they are likely to be stressed or fail. You cannot see the STL file "
-    "itself; you are given a summary of its geometry and, when available, the "
-    "output of a stress-prediction model. Base your answers on that data and "
-    "say so when a question cannot be answered from it."
-)
+SYSTEM_PROMPT = """SYSTEM PROMPT"""
 
 
 # ---------------------------------------------------------------- state
@@ -88,15 +84,12 @@ class Session:
         return time.monotonic() - self.last_active > SESSION_TTL_S
 
 
-class RateLimiter:
-    """Allows one request per key every `interval` seconds."""
-
+class RateLimiter: 
     def __init__(self, interval: float) -> None:
         self.interval = interval
         self.last: dict[str, float] = {}
 
     def hit(self, key: str) -> None:
-        # No await between check and update, so this is atomic under asyncio.
         now = time.monotonic()
         wait = self.interval - (now - self.last.get(key, -math.inf))
         if wait > 0:
@@ -113,22 +106,18 @@ class RateLimiter:
         for key in [k for k, t in self.last.items() if t < cutoff]:
             del self.last[key]
 
-
 sessions: dict[str, Session] = {}
 upload_limiter = RateLimiter(UPLOAD_INTERVAL_S)
 chat_limiter = RateLimiter(CHAT_INTERVAL_S)
 gemini: genai.Client | None = None
 
-
 # ---------------------------------------------------------------- helpers
 def client_ip(request: Request) -> str:
-    # Behind ngrok every request comes from 127.0.0.1, so use the address ngrok
-    # appends to X-Forwarded-For (the last entry; earlier ones can be forged).
     forwarded = request.headers.get("x-forwarded-for")
     if forwarded:
         return forwarded.split(",")[-1].strip()
     return request.client.host if request.client else "unknown"
-
+    # get the real IP since its behind an Ngrok proxy.
 
 def get_session(session_id: str | None) -> Session:
     session = sessions.get(session_id) if session_id else None
@@ -138,7 +127,7 @@ def get_session(session_id: str | None) -> Session:
     if session is None:
         raise HTTPException(status_code=404, detail="No active session. Upload an STL first.")
     return session
-
+    # returns sessions and ensures that they aren't old. 
 
 async def read_capped(file: UploadFile) -> bytes:
     chunks, total = [], 0
@@ -148,24 +137,23 @@ async def read_capped(file: UploadFile) -> bytes:
             raise HTTPException(status_code=413, detail=f"STL is larger than {MAX_STL_BYTES // 2**20} MB.")
         chunks.append(chunk)
     return b"".join(chunks)
-
+    # ensures that the STL is not too large. 
 
 def safe_filename(name: str | None) -> str:
     base = os.path.basename(name or "model.stl")
     return re.sub(r"[^\w.\- ]", "_", base)[:100] or "model.stl"
-
+    # erradicates the users' ability to make custom headers. 
 
 def looks_like_stl(data: bytes) -> bool:
     """Cheap check run on upload, before any real parsing."""
     if len(data) >= 84:
         (triangle_count,) = struct.unpack_from("<I", data, 80)
-        if len(data) == 84 + 50 * triangle_count:  # binary STL
+        if len(data) == 84 + 50 * triangle_count: # binary 
             return True
-    return data.lstrip()[:5].lower() == b"solid"  # ASCII STL
-
+    return data.lstrip()[:5].lower() == b"solid" # ASCII
+    # checks if the file is a binary or ASCII STL file.
 
 def describe_mesh(data: bytes) -> dict:
-    """Geometry facts for Gemini, which cannot read STL files itself."""
     try:
         mesh = trimesh.load(io.BytesIO(data), file_type="stl", force="mesh")
     except Exception as exc:
@@ -186,22 +174,19 @@ def describe_mesh(data: bytes) -> dict:
     if mesh.is_watertight:
         summary["volume"] = round(float(mesh.volume), 4)
     return summary
+    # tries to explain to gemini what the model looks like via various libraries. More info needed. 
 
+def run_stress_model(data: bytes, device: torch.device) -> dict | None:
 
-def run_stress_model(data: bytes) -> dict | None:
-    """Transform the mesh with mesh_utils, then run the model in model.py.
+    # TRANSFORM THE MESH
+    # RUN STRESS MODEL (move the model and input tensors to `device` with .to(device))
 
-    TODO: wire up once both modules are written. Returning None means Gemini
-    only gets the geometry summary.
-    """
     return None
 
-
 async def start_chat(session: Session):
-    """Analyse the STL (geometry summary and stress model in parallel) and open a Gemini chat."""
-    summary, prediction = await asyncio.gather(
+    summary, prediction = await asyncio.gather(   # multithreads out the mesh and stress model. 
         asyncio.to_thread(describe_mesh, session.stl),
-        asyncio.to_thread(run_stress_model, session.stl),
+        asyncio.to_thread(run_stress_model, session.stl, DEVICE),
         return_exceptions=True,
     )
     if isinstance(summary, Exception):
@@ -218,6 +203,7 @@ async def start_chat(session: Session):
         model=GEMINI_MODEL,
         config=types.GenerateContentConfig(system_instruction=context),
     )
+    # reads the STL, processes it, and makes a chat session. 
 
 
 # ---------------------------------------------------------------- lifecycle
@@ -229,6 +215,7 @@ async def sweep_expired() -> None:
             log.info("Session expired and was erased")
         upload_limiter.prune()
         chat_limiter.prune()
+    # prunes expired sessions. 
 
 
 def open_tunnel():
@@ -240,7 +227,7 @@ def open_tunnel():
     tunnel = ngrok.connect(PORT, "http", **options)
     log.info("ngrok public URL: %s", tunnel.public_url)
     return tunnel
-
+    # opens the ngrok tunnel. 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
@@ -248,6 +235,7 @@ async def lifespan(_: FastAPI):
     if not GEMINI_API_KEY:
         raise RuntimeError("GEMINI_API_KEY is not set. Copy .env.example to .env and fill it in.")
     gemini = genai.Client(api_key=GEMINI_API_KEY)
+    log.info("Stress model device: %s", DEVICE)
     sweeper = asyncio.create_task(sweep_expired())
     tunnel = await asyncio.to_thread(open_tunnel)
     try:
@@ -257,10 +245,9 @@ async def lifespan(_: FastAPI):
         if tunnel is not None:
             await asyncio.to_thread(ngrok.kill)
         sessions.clear()
-
+    # ensures there is a gemini key, cleans ngrok if its off. 
 
 app = FastAPI(title="STL Stress Server", lifespan=lifespan)
-
 
 # ---------------------------------------------------------------- pages
 @app.get("/")
@@ -276,7 +263,6 @@ async def slap_page():
 @app.get("/info")
 async def info_page():
     return FileResponse(os.path.join(WEB_DIR, "info.html"))
-
 
 # ---------------------------------------------------------------- STL endpoints
 @app.post("/stl")
@@ -294,18 +280,18 @@ async def upload_stl(
     if not looks_like_stl(data):
         raise HTTPException(status_code=400, detail="File is not a valid STL.")
 
-    # A new upload replaces this client's previous session.
+    # a new upload replaces the client's previous session.
     if session_id:
         sessions.pop(session_id, None)
     if len(sessions) >= MAX_SESSIONS:
         raise HTTPException(status_code=503, detail="Server is busy. Try again later.")
 
-    new_id = secrets.token_urlsafe(32)  # 256 random bits: cannot be guessed
+    new_id = secrets.token_urlsafe(32)  # random ass bits; lots of them. 
     filename = safe_filename(file.filename)
     sessions[new_id] = Session(stl=data, filename=filename)
     response.set_cookie(COOKIE_NAME, new_id, httponly=True, secure=True, samesite="lax")
     return {"filename": filename, "size_bytes": len(data), "expires_after_idle_s": SESSION_TTL_S}
-
+    # runs the helpers to establish a session once the STL is uploaded and loads the STL into ram. 
 
 @app.get("/stl")
 async def download_stl(session_id: str | None = Cookie(None, alias=COOKIE_NAME)):
@@ -315,7 +301,7 @@ async def download_stl(session_id: str | None = Cookie(None, alias=COOKIE_NAME))
         media_type="model/stl",
         headers={"Content-Disposition": f'attachment; filename="{session.filename}"'},
     )
-
+    # GET stl endpoint. 
 
 # ---------------------------------------------------------------- Gemini endpoints
 class ChatRequest(BaseModel):
@@ -343,13 +329,13 @@ async def send_prompt(body: ChatRequest, session_id: str | None = Cookie(None, a
 
     session.touch()  # restart the 10-minute timer
     return {"reply": text, "expires_after_idle_s": SESSION_TTL_S}
-
+    # POST gemini chat endpoint. 
 
 @app.get("/chat")
 async def get_history(session_id: str | None = Cookie(None, alias=COOKIE_NAME)):
     session = get_session(session_id)
     return {"filename": session.filename, "messages": session.history}
-
+    # GET gemini chat endpoint.
 
 if __name__ == "__main__":
     import uvicorn
