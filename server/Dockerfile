@@ -17,6 +17,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY server/app/ app/
 COPY server/src/ src/
+# Model 1 weights and the sourced datasheet values (api/strength.py)
+COPY models/ models/
+COPY data/materials/ data/materials/
 
 EXPOSE 8000
 CMD ["python", "app/main.py"]

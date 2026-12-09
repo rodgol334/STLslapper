@@ -92,6 +92,16 @@ Coordinates in regions (where a load or support acts) and in finding locations a
 
 Geometry checks: mesh health (watertight, winding, separate bodies, sealed cavities), units sanity, wall thickness (inward ray casts), smallest cross section, sharp inside corners, round holes, and process rules for FDM (min wall vs 2 x nozzle, overhangs, bed contact, best orientation, build volume, warping), resin and powder printing (min wall, trapped material), injection molding (draft, wall uniformity, undercuts), CNC (inside corners vs tool radius, reachability, setups), sheet metal (constant thickness) and casting (draft, hot spots). Each finding says how reliable its method is on an STL. Checks not written yet are listed in `checks_skipped`.
 
+### Strength and Model 1 (`server/app/api/strength.py`)
+
+| Method | Path | Does |
+|---|---|---|
+| `POST` | `/api/strength` | Runs FEA on the uploaded part with the saved answers (needs a support, a load and a material with sourced datasheet values: PLA for now), then Model 1. Body (optional): `{ "people_at_risk": false, "viewer": true }`. Returns the datasheet-only failure load (badge Simulated), Model 1's corrected failure load with a 90% range or the reasons it refuses (badge AI estimate), the FEA summary and a per-vertex heat map. |
+| `GET` | `/api/strength` | The last result |
+| `GET` | `/api/model1` | Model card: version, training data kind and size, cross-validation errors |
+
+Model 1 is the FDM strength-knockdown ensemble (blueprint section 8). Training, validation and the refusal rules are described in `training/README.md`. A model trained on synthetic data is never shown as a real prediction; set `MODEL1_ALLOW_SYNTHETIC=1` to see its numbers labelled DEMO.
+
 ### Errors
 
 | Code | When |
@@ -125,11 +135,18 @@ server/
 │   ├── main.py         # server: endpoints, sessions, Gemini, ngrok
 │   ├── contracts.py    # shared Pydantic data contract (loads, supports, materials, findings)
 │   ├── api/intake.py   # intake and geometry endpoints
+│   ├── api/strength.py # FEA + Model 1 endpoints
 │   ├── engines/geometry.py  # geometry checks and region selection
 │   ├── engines/fea/    # FEA: gmsh meshing + scikit-fem solve -> stress, safety factor, weak spots (see its README)
+│   ├── engines/model1/ # Model 1: features, ensemble network, refusal rules, FEA -> prediction pipeline
 │   ├── mesh_utils.py   # mesh transforms for the stress model (not written yet)
 │   └── model.py        # PyTorch stress model (not written yet)
 └── src/                # HTML pages and style.css (home, slap = upload + 3D viewer + chat, intake = set up an analysis, info = about)
+models/fdm_knockdown/   # trained Model 1 versions (v0-synthetic is a code test only)
+training/               # Model 1 dataset, training, baselines, bracket predictions (see its README)
+data/materials/         # datasheet values with sources (sources.csv)
+data/fea/               # datasheet-FEA failure loads of the test pieces (F_fea)
+data/model1/            # Model 1 datasets and the saved bracket predictions
 tests/                  # pytest; fixtures/ has the L-bracket and other test STLs (make_fixtures.py rebuilds them)
 docker-compose.yml
 requirements-dev.txt

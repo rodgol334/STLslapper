@@ -47,6 +47,7 @@ import mesh_utils  # noqa: E402,F401  (used by run_stress_model once written)
 import model as stress_model  # noqa: E402,F401
 import trimesh  # noqa: E402
 from api.intake import make_router  # noqa: E402
+from api.strength import make_router as make_strength_router  # noqa: E402
 from contracts import AnalysisRequest, GeometryReport, LengthUnit, length_scale_to_mm  # noqa: E402
 
 try:  # PyTorch is only needed by the stress model, which isn't written yet
@@ -76,6 +77,7 @@ SWEEP_EVERY_S = 30
 COOKIE_NAME = "stl_session"
 GEOMETRY_TIMEOUT_S = 60         # geometry checks are killed after this
 GEOMETRY_WORKERS = 2             # at most this many geometry jobs at once
+STRENGTH_TIMEOUT_S = 180        # FEA + Model 1 on an uploaded part
 if torch is not None:
     DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # GPU if available
 else:
@@ -119,6 +121,7 @@ class Session:
     analysis: AnalysisRequest | None = None   # intake answers
     geometry: GeometryReport | None = None    # last geometry check result
     geometry_key: str | None = None           # inputs that produced `geometry`
+    strength: dict | None = None              # last FEA + Model 1 result (api/strength.py)
 
     def touch(self) -> None:
         self.last_active = time.monotonic()
@@ -419,6 +422,12 @@ app.include_router(make_router(
     cookie_name=COOKIE_NAME,
     pool=lambda: geometry_pool,
     timeout_s=GEOMETRY_TIMEOUT_S,
+))
+app.include_router(make_strength_router(
+    get_session=get_session,
+    cookie_name=COOKIE_NAME,
+    pool=lambda: geometry_pool,
+    timeout_s=STRENGTH_TIMEOUT_S,
 ))
 
 if __name__ == "__main__":

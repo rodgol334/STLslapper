@@ -211,19 +211,24 @@ def failure_load_table(material: MaterialModel, out_dir: str, mesh: MeshOptions 
         job = bar_three_point_job(paths["bar"], mat, mesh=mesh or MeshOptions(),
                                   convergence_check=convergence_check)
         res, _ = run_fea(job, return_fields=False)
-        rows.append(_row("specimen_bar", orient, res, g))
+        rows.append(_row("specimen_bar", orient, res, g, paths["bar"]))
     for variant in g["l_bracket"]["variants"]:
         for orient in ("side", "standing"):
             mat = with_build_direction(material, "bracket", orient)
             job = l_bracket_job(paths[f"bracket_{variant}"], mat, mesh=mesh or MeshOptions(),
                                 convergence_check=convergence_check)
             res, _ = run_fea(job, return_fields=False)
-            rows.append(_row(f"l_bracket_{variant}", orient, res, g))
+            rows.append(_row(f"l_bracket_{variant}", orient, res, g, paths[f"bracket_{variant}"]))
     return rows
 
 
-def _row(part, orient, res, g) -> dict:
+def _row(part, orient, res, g, stl_path: str | None = None) -> dict:
     h = res.hotspots[0] if res.hotspots else None
+    geo = {"min_section_mm2": None, "wall_mm": None}
+    if h is not None and stl_path:  # Model 1 inputs 12 and 13 (geometry at the hotspot)
+        from ..model1.hotspot_geometry import hotspot_features
+        mesh = trimesh.load_mesh(stl_path, force="mesh")
+        geo = hotspot_features(mesh, h.location.as_tuple(), h.principal_direction.as_tuple())
     return {
         "part": part, "orientation": orient, "material": res.material,
         "f_fea_n": round(res.failure_load.value, 2) if res.failure_load else None,
@@ -233,6 +238,9 @@ def _row(part, orient, res, g) -> dict:
         "hotspot_mm": [round(v, 2) for v in h.location.as_tuple()] if h else None,
         "angle_to_layers_deg": round(h.angle_to_layers_deg, 1) if h and h.angle_to_layers_deg is not None else None,
         "stress_concentration": round(res.stress_concentration.value, 3) if res.stress_concentration else None,
+        "principal_direction": [round(v, 4) for v in h.principal_direction.as_tuple()] if h else None,
+        "min_section_mm2": round(geo["min_section_mm2"], 3) if geo["min_section_mm2"] else None,
+        "wall_mm": round(geo["wall_mm"], 3) if geo["wall_mm"] else None,
         "sharp_corner": bool(h and h.at_sharp_inside_corner),
         "converged": h.converged if h else None,
         "elements": res.mesh.elements, "seconds": round(res.elapsed_s, 1),
