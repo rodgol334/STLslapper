@@ -21,7 +21,7 @@
     <nav class="site-nav">
       <a href="/">Home</a>
       <a href="/slap" aria-current="page">Check a part</a>
-      <a href="/analyze">Set up an analysis</a>
+      <a class="nav-cta" href="/analyze">Analyze a part</a>
       <a href="/info">About</a>
     </nav>
   </div></header>
@@ -29,7 +29,7 @@
   <div class="title-band"><div class="wrap page-title">
     <h1 style="font-size: 36px">Check a part</h1>
     <p>Upload an STL. Click a spot on the model to ask about that spot, or just ask about the whole part.
-      For geometry checks and a stress simulation, <a href="/analyze">set up an analysis</a>.</p>
+      For geometry checks and a stress simulation, <a href="/analyze">analyze the part</a> instead.</p>
   </div></div>
 
   <main class="wrap">
@@ -90,14 +90,14 @@
       <table>
         <tr><td>Geometry check</td><td class="state ok">Running</td><td>Size, triangle count, surface area, volume, and whether the mesh is closed (watertight).</td></tr>
         <tr><td>Gemini</td><td class="state ok">Running</td><td>Reads the geometry check and answers your questions.</td></tr>
-        <tr><td>Stress simulation and strength model</td><td class="state ok">Available</td><td>Runs on the <a href="/analyze">Set up an analysis</a> page, where you mark where the part is held and loaded. It colours the model by stress and estimates the load that breaks it.</td></tr>
+        <tr><td>Stress simulation and strength model</td><td class="state ok">Available</td><td>Runs on the <a href="/analyze">Analyze a part</a> page, where you mark where the part is held and loaded. It colours the model by stress and estimates the load that breaks it.</td></tr>
       </table>
     </section>
   </main>
 
   <footer><div class="wrap">
     <span>Your STL is deleted 10 minutes after you stop using it.</span>
-    <span><a href="/">Home</a><a href="/analyze">Set up an analysis</a><a href="/info">About</a><a href="https://github.com/rodgol334/STLslapper">GitHub</a></span>
+    <span><a href="/">Home</a><a href="/analyze">Analyze a part</a><a href="/info">About</a><a href="https://github.com/rodgol334/STLslapper">GitHub</a></span>
   </div></footer>
 
   <script type="module">

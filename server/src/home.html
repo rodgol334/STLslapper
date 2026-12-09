@@ -15,7 +15,7 @@
     <nav class="site-nav">
       <a href="/" aria-current="page">Home</a>
       <a href="/slap">Check a part</a>
-      <a href="/analyze">Set up an analysis</a>
+      <a class="nav-cta" href="/analyze">Analyze a part</a>
       <a href="/info">About</a>
     </nav>
   </div></header>
@@ -27,8 +27,8 @@
         <p class="lead">Upload an STL, click the spot you're worried about, and ask. STL Slapper tells you where the part is weak,
           where to add material, what to print it in and how to orient it.</p>
         <div class="actions">
-          <a class="btn btn-primary" href="/slap">Upload an STL</a>
-          <a class="btn btn-plain" href="/analyze">Run a full analysis</a>
+          <a class="btn btn-primary" href="/analyze">Analyze a part</a>
+          <a class="btn btn-plain" href="/slap">Just ask a question</a>
           <a href="#how">How it works</a>
         </div>
       </div>
@@ -103,7 +103,7 @@
           <li><h3>Stress simulation</h3><p>Click where the part is held and where the load pushes. A finite element simulation shows where the stress is highest, colours the model from blue to red, and works out the load that would break it using the material's datasheet.</p></li>
           <li><h3>Strength estimate</h3><p>Our own AI model corrects that load for how 3D printing weakens a part (layers, infill and print direction) and gives a safety factor at your load.</p></li>
         </ol>
-        <div class="actions"><a class="btn btn-primary" href="/analyze">Set up an analysis</a></div>
+        <div class="actions"><a class="btn btn-primary" href="/analyze">Analyze a part</a></div>
       </div>
     </section>
 
@@ -140,7 +140,7 @@
 
   <footer><div class="wrap">
     <span>STL Slapper, made by Hood Hackers</span>
-    <span><a href="/slap">Check a part</a><a href="/analyze">Set up an analysis</a><a href="/info">About</a><a href="https://github.com/rodgol334/STLslapper">GitHub</a></span>
+    <span><a href="/slap">Check a part</a><a href="/analyze">Analyze a part</a><a href="/info">About</a><a href="https://github.com/rodgol334/STLslapper">GitHub</a></span>
   </div></footer>
 </body>
 </html>

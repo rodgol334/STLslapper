@@ -311,6 +311,20 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="STL Stress Server", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")  # style.css and other page assets
 
+PAGE_PATHS = {"/", "/slap", "/info", "/analyze"}
+
+
+@app.middleware("http")
+async def revalidate_pages(request: Request, call_next):
+    # Pages and style.css change with every deploy. Without this header a browser
+    # may keep showing an old style.css (or page) from its cache, so the public
+    # link can look different from localhost. "no-cache" still lets the browser
+    # cache, but it checks with the server (ETag) before each use.
+    response = await call_next(request)
+    if request.method == "GET" and (request.url.path.startswith("/static/") or request.url.path in PAGE_PATHS):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
 # ---------------------------------------------------------------- pages
 @app.get("/")
 async def home_page():
