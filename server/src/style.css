@@ -14,6 +14,14 @@
   --ok: #1f7a4d;
   --warn: #9a6400;
   --radius: 4px;
+  /* solid colours for the question cards and section accents (no gradients) */
+  --c-orange: #e8492b;
+  --c-blue: #2459a6;
+  --c-green: #1f7a4d;
+  --c-amber: #c98a00;
+  --c-teal: #12807d;
+  --c-ink: #16202a;
+  --tint: #eef3f9;          /* light blue-grey band behind the intro */
   --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
@@ -53,6 +61,7 @@ code, .mono { font-family: var(--mono); font-size: .88em; }
 .btn-sm { padding: 6px 12px; font-size: 14px; }
 
 /* ---------- home */
+.intro-band { background: var(--tint); border-bottom: 1px solid #dbe4ee; }
 .intro { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; padding-top: 64px; padding-bottom: 56px; align-items: start; }
 .intro .lead { font-size: 20px; color: var(--ink-2); max-width: 34em; }
 .intro .actions { display: flex; gap: 22px; align-items: center; margin-top: 28px; }
@@ -77,6 +86,8 @@ code, .mono { font-family: var(--mono); font-size: .88em; }
 
 .steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; counter-reset: s; }
 .steps li { counter-increment: s; }
+.steps li:nth-child(2)::before { color: var(--c-blue); }
+.steps li:nth-child(3)::before { color: var(--c-green); }
 .steps li::before { content: counter(s); display: block; font-weight: 800; font-size: 34px; color: var(--accent); font-stretch: 115%; line-height: 1; margin-bottom: 10px; }
 .steps p { color: var(--ink-2); margin: 0; }
 
@@ -84,18 +95,38 @@ code, .mono { font-family: var(--mono); font-size: .88em; }
 .plain-list { padding-left: 20px; margin: 0; color: var(--ink-2); }
 .plain-list li { margin-bottom: 8px; }
 
+/* question cards: what you can ask */
+.ask-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.ask { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius); text-decoration: none; color: var(--ink); background: #fff; overflow: hidden; }
+.ask:hover { border-color: var(--ink); color: var(--ink); }
+.ask .icon { height: 96px; display: flex; align-items: center; padding: 0 22px; color: #fff; }
+.ask .icon svg { width: 52px; height: 52px; }
+.ask .body { padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.ask h3 { margin: 0; font-size: 18px; }
+.ask p { margin: 0; color: var(--ink-2); font-size: 15px; }
+.ask .go { margin-top: auto; padding-top: 10px; font-weight: 600; font-size: 15px; }
+.ask:hover .go { text-decoration: underline; text-underline-offset: 3px; }
+.bg-orange { background: var(--c-orange); } .fg-orange { color: var(--c-orange); }
+.bg-blue { background: var(--c-blue); }     .fg-blue { color: var(--c-blue); }
+.bg-green { background: var(--c-green); }   .fg-green { color: var(--c-green); }
+.bg-amber { background: var(--c-amber); }   .fg-amber { color: var(--c-amber); }
+.bg-teal { background: var(--c-teal); }     .fg-teal { color: var(--c-teal); }
+.bg-ink { background: var(--c-ink); }       .fg-ink { color: var(--c-ink); }
+
 /* ---------- footer */
-footer { border-top: 1px solid var(--line); margin-top: 48px; padding: 28px 0 40px; font-size: 14px; color: var(--muted); }
+footer { background: var(--c-ink); margin-top: 48px; padding: 28px 0 36px; font-size: 14px; color: #c3ccd5; }
 footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
-footer a { color: var(--muted); margin-left: 18px; }
+footer a { color: #fff; margin-left: 18px; }
+footer a:hover { color: #ffb4a3; }
 footer a:first-child { margin-left: 0; }
 
 /* ---------- processing page */
 .page-title { padding-top: 36px; padding-bottom: 8px; }
+.title-band { background: var(--tint); border-bottom: 1px solid #dbe4ee; padding-bottom: 20px; }
 .page-title p { color: var(--ink-2); max-width: 46em; }
 .workspace { display: grid; grid-template-columns: 1fr 380px; gap: 24px; margin-top: 16px; }
 .panel { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; overflow: hidden; }
-.panel-head { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.panel-head { padding: 12px 16px; border-bottom: 1px solid var(--line); background: #fafbfc; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .panel-head h3 { font-size: 16px; margin: 0; }
 .viewer { position: relative; height: 540px; background: var(--panel); }
 .viewer canvas { display: block; }
@@ -119,7 +150,7 @@ footer a:first-child { margin-left: 0; }
 .msg { font-size: 15px; white-space: pre-wrap; word-wrap: break-word; }
 .msg .who { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; font-weight: 400; }
 .msg.user { font-weight: 600; }
-.msg.model { color: var(--ink-2); padding-left: 12px; border-left: 2px solid var(--line-strong); }
+.msg.model { color: var(--ink-2); padding-left: 12px; border-left: 3px solid var(--c-blue); }
 .msg.system { color: var(--muted); font-size: 14px; }
 .suggest { padding: 10px 16px 0; font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); }
 .suggest button { font: inherit; font-size: 14px; background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; margin-right: 10px; }
@@ -152,8 +183,10 @@ footer a:first-child { margin-left: 0; }
 .roadmap li { display: grid; grid-template-columns: 90px 1fr; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .roadmap .when { font-size: 14px; font-weight: 600; color: var(--muted); }
 .roadmap .when.now { color: var(--ok); }
+.roadmap .when.next { color: var(--c-blue); }
 .roadmap p { margin: 2px 0 0; color: var(--ink-2); font-size: 15px; }
 
+@media (max-width: 1100px) and (min-width: 901px) { .ask-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 900px) {
   .intro, .two-col, .workspace { grid-template-columns: 1fr; }
   .steps { grid-template-columns: 1fr; gap: 24px; }
@@ -161,4 +194,5 @@ footer a:first-child { margin-left: 0; }
   .site-head .wrap { flex-wrap: wrap; gap: 14px 24px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .asks td:first-child { width: 45%; }
+  .ask-grid { grid-template-columns: 1fr; }
 }
