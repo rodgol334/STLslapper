@@ -93,6 +93,7 @@
                 <div class="row" style="margin-top:8px">
                   <label>Walls<input type="number" id="fdm-walls" value="2" step="1" min="1" max="20"></label>
                   <label>Infill (%)<input type="number" id="fdm-infill" value="15" step="5" min="0" max="100"></label>
+                  <label>Pattern<select id="fdm-pattern"><option value="grid">Grid</option><option value="gyroid">Gyroid</option><option value="rectilinear">Rectilinear</option></select></label>
                 </div>
               </div>
               <div class="q">
@@ -191,6 +192,26 @@
       <div class="summary" id="summary"></div>
       <ul class="gaps" id="gaps"></ul>
       <ul class="findings" id="findings"></ul>
+    </section>
+
+    <section class="panel results" id="strength" hidden aria-label="Strength">
+      <div class="panel-head"><h3>Strength</h3><span class="state" id="strength-state"></span></div>
+      <div class="strength-run">
+        <label><input type="checkbox" id="people-risk"> Someone could get hurt if this part breaks</label>
+        <button class="btn btn-primary btn-sm" id="run-strength">Run stress analysis</button>
+      </div>
+      <div class="strength-out" id="strength-out" hidden>
+        <div class="kpis">
+          <div class="kpi"><span class="badge b-sim">Simulated</span><div class="kpi-label">Failure load, datasheet values only</div><div class="kpi-val" id="k-fea">&ndash;</div></div>
+          <div class="kpi"><span class="badge b-ai">AI estimate</span><div class="kpi-label">Failure load, corrected for printing (Model 1)</div><div class="kpi-val" id="k-m1">&ndash;</div><div class="kpi-sub" id="k-m1-int"></div></div>
+          <div class="kpi"><span class="badge b-sim">Simulated</span><div class="kpi-label">Safety factor at your load (datasheet)</div><div class="kpi-val" id="k-sf">&ndash;</div><div class="kpi-sub" id="k-gov"></div></div>
+        </div>
+        <ul class="m1-reasons" id="m1-reasons"></ul>
+        <ul class="m1-notes" id="m1-notes"></ul>
+        <p class="legend" id="heat-legend" hidden><span class="ramp"></span> Stress on the model: blue low, red high. Weak spot marked.</p>
+        <p class="muted small" id="strength-caveat"></p>
+        <p class="muted small" id="m1-card"></p>
+      </div>
     </section>
   </main>
 
@@ -332,6 +353,7 @@
       $("reset-view").disabled = false;
       bcs.length = 0; renderBcs();
       clearFindingMarkers();
+      $("strength").hidden = true; $("strength-out").hidden = true; $("heat-legend").hidden = true;
     }
     function resetView() {
       if (!homeView) return;
@@ -498,7 +520,8 @@
       const process_params = {};
       if (p === "fdm") process_params.fdm = {
         printer: $("fdm-printer").value, nozzle_mm: num("fdm-nozzle"), layer_height_mm: num("fdm-layer"),
-        walls: num("fdm-walls"), infill_percent: num("fdm-infill"), orientation_can_change: $("fdm-reorient").checked,
+        walls: num("fdm-walls"), infill_percent: num("fdm-infill"), infill_pattern: $("fdm-pattern").value,
+        orientation_can_change: $("fdm-reorient").checked,
         build_direction: vec($("fdm-up").value),
       };
       if (p === "injection_molding") process_params.molding = { quantity: num("qty"), pull_direction: vec($("pull-dir").value) };
@@ -608,8 +631,76 @@
         list.appendChild(li);
       }
       if (!g.findings.length) { const li = document.createElement("li"); li.textContent = "No issues found."; list.appendChild(li); }
+      $("strength").hidden = false;
+      $("run-strength").disabled = !saved.can_run_fea;
+      setState("strength-state", saved.can_run_fea ? "" : "Mark where it's held and pushed, and pick a material, to run this");
       $("results").scrollIntoView({ behavior: "smooth", block: "start" });
     }
+
+    // ---------- strength: datasheet FEA + Model 1 (server/app/api/strength.py)
+    const fmtN = (v) => v == null ? "–" : (v >= 100 ? v.toFixed(0) : v.toFixed(1)) + " N";
+    function li(text) { const e = document.createElement("li"); e.textContent = text; return e; }
+    function clearHeat() {
+      if (!mesh) return;
+      mesh.geometry.deleteAttribute("color");
+      mesh.material.vertexColors = false; mesh.material.color.set(0xa9bccf); mesh.material.needsUpdate = true;
+    }
+    function showHeat(v, hotspot) {
+      // Values come per STL vertex (merged by position); STLLoader's mesh is not indexed, so match by position.
+      const key = (x, y, z) => `${x.toFixed(3)},${y.toFixed(3)},${z.toFixed(3)}`;
+      const map = new Map();
+      v.vertices.forEach((p, i) => map.set(key(p[0], p[1], p[2]), v.von_mises_pa[i]));
+      const vals = v.von_mises_pa.slice().sort((a, b) => a - b);
+      const hi = vals[Math.floor(vals.length * 0.99)] || vals[vals.length - 1] || 1, lo = vals[0] || 0;
+      const pos = mesh.geometry.attributes.position, n = pos.count, colors = new Float32Array(n * 3);
+      const off = mesh.geometry.userData.offset, c = new THREE.Color();
+      for (let i = 0; i < n; i++) {
+        // display (x, y, z) + offset = (fx, fz, -fy) in file coordinates
+        const fx = pos.getX(i) + off.x, fz = pos.getY(i) + off.y, fy = -(pos.getZ(i) + off.z);
+        const s = map.get(key(fx, fy, fz));
+        if (s == null) c.set(0xa9bccf);   // no value for this vertex: plain grey, not "low stress"
+        else c.setHSL(0.66 * (1 - Math.min(1, Math.max(0, (s - lo) / (hi - lo || 1)))), 0.85, 0.5);
+        colors.set([c.r, c.g, c.b], 3 * i);
+      }
+      mesh.geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      mesh.material.vertexColors = true; mesh.material.color.set(0xffffff); mesh.material.needsUpdate = true;
+      clearFindingMarkers();
+      if (hotspot) {
+        const s = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.03, 16, 16), new THREE.MeshBasicMaterial({ color: 0x111111, depthTest: false }));
+        s.renderOrder = 10; s.position.copy(toDisplay(hotspot.location)); s.userData.finding = true; markers.add(s);
+      }
+      $("heat-legend").hidden = false;
+    }
+    $("run-strength").onclick = async () => {
+      $("run-strength").disabled = true;
+      setState("strength-state", "Meshing and solving (up to a minute)…");
+      try {
+        const res = await fetch("/api/strength", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ people_at_risk: $("people-risk").checked, viewer: true }) });
+        if (!res.ok) { setState("strength-state", await errorText(res), "bad"); return; }
+        const r = await res.json(), m1 = r.model1, fea = r.fea;
+        $("strength-out").hidden = false;
+        $("k-fea").textContent = fmtN(r.datasheet_failure_load.value);
+        const shown = m1.status === "ok" || m1.status === "demo";
+        $("k-m1").textContent = shown ? fmtN(m1.f_pred_n) : "Not shown";
+        $("k-m1-int").textContent = shown ? `90% range ${fmtN(m1.low_n)} to ${fmtN(m1.high_n)}` + (m1.status === "demo" ? " (DEMO)" : "") : "See why below";
+        $("k-sf").textContent = fea.min_safety_factor ? fea.min_safety_factor.value.toFixed(2) : "–";
+        $("k-gov").textContent = fea.governing === "across_layers" ? "Limited by layer adhesion" : "Limited by in-plane strength";
+        $("m1-reasons").replaceChildren(...(m1.reasons || []).map(li));
+        $("m1-notes").replaceChildren(...(m1.notes || []).map(li), ...(fea.warnings || []).map(li));
+        $("strength-caveat").textContent = (r.caveat || "") + ` Material: ${r.material.name} (datasheet values).`;
+        const card = await (await fetch("/api/model1")).json();
+        $("m1-card").textContent = card.available
+          ? `Model 1 ${card.version}: trained on ${card.n_train} ${card.data_kind === "synthetic" ? "SYNTHETIC (code test) examples" : "of our own broken test bars"}.`
+          : "Model 1 is not trained yet.";
+        if (r.viewer) showHeat(r.viewer, fea.hotspots && fea.hotspots[0]);
+        setState("strength-state", `Done in ${fea.elapsed_s ? fea.elapsed_s.toFixed(1) + " s" : ""}`, "ok");
+      } catch (err) {
+        setState("strength-state", "Couldn't reach the server: " + err.message, "bad");
+      } finally {
+        $("run-strength").disabled = false;
+      }
+    };
   </script>
 </body>
 </html>

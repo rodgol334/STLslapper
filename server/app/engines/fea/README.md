@@ -115,10 +115,12 @@ cd server/app
 python -m engines.fea.cases --material pla.json --csv ../../data/fea/f_fea_round1.csv
 ```
 
-`pla.json` is a `MaterialModel` with the TDS values and their sources. It
+`pla.json` (for example `data/materials/pla_bambu_basic.json`) is a `MaterialModel` with the TDS values and their sources. It
 prints F_fea for the bar (flat, edge, upright) and both bracket variants
 (side, standing), using the geometry and test setup in
-`experiments/cad/geometry.json`.
+`experiments/cad/geometry.json`. Each row also has the hotspot's principal
+direction, cross-section area and wall thickness, which Model 1 uses as inputs
+(`training/README.md`).
 
 ## Training data for the FEA surrogate (Model 2)
 

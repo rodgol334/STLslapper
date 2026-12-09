@@ -251,3 +251,24 @@ footer a:first-child { margin-left: 0; }
 .findings .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
 .gaps { padding: 0 16px 12px; margin: 0; font-size: 14px; color: var(--warn); }
 @media (max-width: 1000px) { .intake-grid { grid-template-columns: 1fr; } .intake-grid .viewer-col { position: static; } }
+
+/* ---------- strength panel (api/strength.py) */
+.strength-run { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 12px 16px; }
+.strength-run label { font-size: 15px; }
+.strength-out { padding: 0 16px 16px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.kpi-label { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.kpi-val { font-size: 26px; font-weight: 700; }
+.kpi-sub { font-size: 13px; color: var(--ink-2); }
+.badge { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 6px; border-radius: 4px; }
+.b-sim { background: #e6eefb; color: #1f4f99; }
+.b-ai { background: #f3e8ff; color: #6b2fb3; }
+.b-meas { background: #e3f6ea; color: #17703a; }
+.b-data { background: #eef0f2; color: #4a5560; }
+.m1-reasons { margin: 0 0 8px; padding-left: 20px; color: var(--accent-dark); font-size: 14px; }
+.m1-notes { margin: 0 0 8px; padding-left: 20px; color: var(--ink-2); font-size: 14px; }
+.legend { font-size: 14px; color: var(--ink-2); }
+.legend .ramp { display: inline-block; width: 80px; height: 10px; vertical-align: middle; border-radius: 2px;
+  background: linear-gradient(90deg, hsl(240 85% 50%), hsl(120 85% 50%), hsl(0 85% 50%)); }
+.small { font-size: 13px; }
