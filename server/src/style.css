@@ -217,21 +217,14 @@ footer a:first-child { margin-left: 0; }
 .bc-list button.remove { border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; }
 .bc-list input, .bc-list select { font-size: 13px; }
 
-.q-form { padding: 12px 16px 16px; display: grid; gap: 12px; }
-/* Each numbered question is its own card; nested follow-up questions stay flat. */
+.q-form { padding: 4px 16px 16px; }
 .q { padding: 14px 0; border-bottom: 1px solid var(--line); }
-.q-form > .q { padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; transition: border-color .15s, box-shadow .15s; }
-.q-form > .q:focus-within { border-color: var(--c-blue); box-shadow: 0 0 0 3px #dbe6f5; }
 .q:last-of-type { border-bottom: 0; }
-.followups .q:last-of-type { border-bottom: 0; }
-.q > label, .q > .q-label { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; line-height: 1.35; margin-bottom: 10px; }
-.q .num { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%;
-  background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; }
-.q .hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; line-height: 1.45; }
+.q > label, .q > .q-label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+.q .num { color: var(--accent); font-weight: 800; margin-right: 6px; }
+.q .hint { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
 .q select, .q input[type="number"], .q input[type="text"], .q textarea, .bc-list input, .bc-list select, .pick-bar input {
-  font: inherit; font-size: 15px; border: 1px solid var(--line-strong); border-radius: 6px; padding: 8px 10px; background: #fff; }
-.q select:focus, .q input:focus, .q textarea:focus { outline: none; border-color: var(--c-blue); }
-.q .row label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  font: inherit; font-size: 15px; border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 6px 8px; background: #fff; }
 .q select, .q input[type="text"], .q textarea { width: 100%; }
 .q textarea { height: 64px; resize: vertical; }
 .q .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
@@ -242,12 +235,10 @@ footer a:first-child { margin-left: 0; }
 .followups .q { border-color: #e3e7eb; }
 .followups h4 { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
 .rank { list-style: none; margin: 0; padding: 0; counter-reset: r; }
-.rank { display: grid; gap: 6px; }
-.rank li { counter-increment: r; display: flex; align-items: center; gap: 10px; padding: 6px 8px; font-size: 15px; background: var(--panel); border-radius: 6px; }
-.rank li::before { content: counter(r); width: 20px; font-weight: 700; color: var(--accent); text-align: center; }
+.rank li { counter-increment: r; display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 15px; }
+.rank li::before { content: counter(r); width: 20px; font-weight: 700; color: var(--muted); }
 .rank li span { flex: 1; }
-.rank button { font: inherit; font-size: 14px; line-height: 1; width: 28px; height: 26px; border: 1px solid var(--line-strong); background: #fff; border-radius: 6px; cursor: pointer; }
-.rank button:hover { border-color: var(--ink); }
+.rank button { font: inherit; font-size: 12px; border: 1px solid var(--line-strong); background: #fff; border-radius: var(--radius); cursor: pointer; padding: 1px 6px; }
 .form-actions { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--line); background: #fafbfc; }
 
 .results { margin-top: 28px; }

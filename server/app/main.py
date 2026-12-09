@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 
 from dotenv import find_dotenv, load_dotenv
 from fastapi import Cookie, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from google import genai
 from google.genai import types
@@ -326,24 +326,46 @@ async def revalidate_pages(request: Request, call_next):
     return response
 
 # ---------------------------------------------------------------- pages
+STYLE_LINK = '<link rel="stylesheet" href="/static/style.css">'
+# The free ngrok tunnel answers some requests with its "You are about to visit"
+# warning page instead of passing them on. A stylesheet that gets that HTML
+# instead of CSS is ignored, so the public link showed the pages unstyled.
+# Two fixes: the CSS goes inside each page (no separate request to intercept),
+# and every fetch() sends the header that tells ngrok to skip the warning.
+NGROK_FETCH_HEADER = (
+    "<script>(() => { const f = window.fetch; window.fetch = (url, opts = {}) => {"
+    " const headers = new Headers(opts.headers || {}); headers.set('ngrok-skip-browser-warning', '1');"
+    " return f(url, { ...opts, headers }); }; })();</script>"
+)
+
+
+def page(name: str) -> HTMLResponse:
+    with open(os.path.join(WEB_DIR, name), encoding="utf-8") as f:
+        html = f.read()
+    with open(os.path.join(WEB_DIR, "style.css"), encoding="utf-8") as f:
+        css = f.read()
+    html = html.replace(STYLE_LINK, f"<style>\n{css}\n</style>\n  {NGROK_FETCH_HEADER}", 1)
+    return HTMLResponse(html)
+
+
 @app.get("/")
 async def home_page():
-    return FileResponse(os.path.join(WEB_DIR, "home.html"))
+    return page("home.html")
 
 
 @app.get("/slap")
 async def slap_page():
-    return FileResponse(os.path.join(WEB_DIR, "slap.html"))
+    return page("slap.html")
 
 
 @app.get("/info")
 async def info_page():
-    return FileResponse(os.path.join(WEB_DIR, "info.html"))
+    return page("info.html")
 
 
 @app.get("/analyze")
 async def analyze_page():
-    return FileResponse(os.path.join(WEB_DIR, "intake.html"))
+    return page("intake.html")
 
 # ---------------------------------------------------------------- STL endpoints
 @app.post("/stl")
