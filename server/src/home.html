@@ -33,31 +33,106 @@
         </div>
       </div>
 
-      <figure class="example">
-        <figcaption>Example of a question and the kind of answer you get</figcaption>
-        <svg viewBox="0 0 480 230" role="img" aria-label="Line drawing of an L-shaped bracket with a point marked on the inside corner">
-          <g fill="none" stroke="#16202a" stroke-width="1.6" stroke-linejoin="round">
-            <!-- base plate -->
-            <path d="M120 170 L330 120 L390 140 L180 190 Z" fill="#fff"/>
-            <path d="M180 190 L180 202 L390 152 L390 140"/>
-            <path d="M120 170 L120 182 L180 202"/>
-            <!-- upright -->
-            <path d="M120 170 L120 50 L180 70 L180 190" fill="#fff"/>
-            <path d="M120 50 L135 46 L195 66 L180 70"/>
-            <path d="M195 66 L195 186 L180 190"/>
-            <!-- mounting holes -->
-            <ellipse cx="290" cy="150" rx="13" ry="5"/>
-            <ellipse cx="345" cy="137" rx="13" ry="5"/>
-          </g>
-          <!-- picked point -->
-          <circle cx="184" cy="184" r="6" fill="#e8492b"/>
-          <path d="M190 180 L250 100 L300 100" fill="none" stroke="#e8492b" stroke-width="1.4"/>
-          <text x="304" y="104" font-family="Archivo, Arial, sans-serif" font-size="14" fill="#16202a">picked point</text>
-        </svg>
-        <p class="q"><span class="who">You, at the picked point</span>Can it hold 5 kg here?</p>
-        <p class="a"><span class="who">STL Slapper</span>Probably not as drawn. The load bends the plate right at the inside corner,
-          and that sharp corner is where it will crack. Add a fillet there or a rib along the back, and print it on its side
-          so the layers don't split along the bend.</p>
+      <figure class="demo" id="demo" aria-label="Animated demo of Check a part and Analyze a part in use">
+        <div class="demo-tabs" role="tablist">
+          <button type="button" role="tab" data-tab="check" aria-selected="true">Check a part</button>
+          <button type="button" role="tab" data-tab="analyze" aria-selected="false">Analyze a part</button>
+          <span class="demo-note">Demo</span>
+        </div>
+        <div class="demo-stage">
+          <div class="panel-head demo-head"><span class="demo-file">No file yet</span><span class="state demo-state">Waiting for a file</span></div>
+          <div class="demo-view">
+            <svg viewBox="100 30 310 190" aria-hidden="true">
+              <defs>
+                <radialGradient id="demo-heat" gradientUnits="userSpaceOnUse" cx="184" cy="186" r="230">
+                  <stop offset="0" stop-color="hsl(0 85% 50%)"/>
+                  <stop offset=".12" stop-color="hsl(25 90% 52%)"/>
+                  <stop offset=".26" stop-color="hsl(55 90% 50%)"/>
+                  <stop offset=".45" stop-color="hsl(120 70% 45%)"/>
+                  <stop offset=".7" stop-color="hsl(200 80% 48%)"/>
+                  <stop offset="1" stop-color="hsl(240 80% 50%)"/>
+                </radialGradient>
+              </defs>
+              <g class="demo-part">
+                <g class="faces" stroke="#16202a" stroke-width="1.2" stroke-linejoin="round">
+                  <path class="lit" d="M120 170 L330 120 L390 140 L180 190 Z"/>
+                  <path class="dark" d="M180 190 L180 202 L390 152 L390 140 Z"/>
+                  <path class="mid" d="M120 170 L120 182 L180 202 L180 190 Z"/>
+                  <path class="mid" d="M120 170 L120 50 L180 70 L180 190 Z"/>
+                  <path class="lit" d="M120 50 L135 46 L195 66 L180 70 Z"/>
+                  <path class="dark" d="M180 70 L195 66 L195 186 L180 190 Z"/>
+                  <ellipse cx="290" cy="150" rx="13" ry="5" fill="#d6dce2"/>
+                  <ellipse cx="345" cy="137" rx="13" ry="5" fill="#d6dce2"/>
+                </g>
+                <g class="demo-mesh" stroke="#16202a" stroke-width=".5" fill="none">
+                  <path d="M150 163 L210 183 M180 156 L240 176 M210 149 L270 169 M240 142 L300 162 M270 135 L330 155 M300 128 L360 148"/>
+                  <path d="M135 168 L345 118 M150 175 L360 125 M165 183 L375 133"/>
+                  <path d="M120 80 L180 100 M120 110 L180 130 M120 140 L180 160 M150 60 L150 180"/>
+                  <path d="M140 165 L170 120 L150 90 M200 178 L230 150 L262 170 M300 150 L320 135 L350 145"/>
+                </g>
+                <g class="demo-heat" stroke="#16202a" stroke-width="1.2" stroke-linejoin="round" fill="url(#demo-heat)">
+                  <path d="M120 170 L330 120 L390 140 L180 190 Z"/>
+                  <path d="M180 190 L180 202 L390 152 L390 140 Z"/>
+                  <path d="M120 170 L120 182 L180 202 L180 190 Z"/>
+                  <path d="M120 170 L120 50 L180 70 L180 190 Z"/>
+                  <path d="M120 50 L135 46 L195 66 L180 70 Z"/>
+                  <path d="M180 70 L195 66 L195 186 L180 190 Z"/>
+                  <path class="shade" d="M180 190 L180 202 L390 152 L390 140 Z"/>
+                  <path class="shade" d="M180 70 L195 66 L195 186 L180 190 Z"/>
+                </g>
+              </g>
+              <g class="demo-held">
+                <path d="M110 46 V190" stroke="#2459a6" stroke-width="3"/>
+                <path d="M110 60 l-8 8 M110 84 l-8 8 M110 108 l-8 8 M110 132 l-8 8 M110 156 l-8 8 M110 180 l-8 8" stroke="#2459a6" stroke-width="2"/>
+              </g>
+              <g class="demo-push">
+                <path d="M362 82 V128" stroke="#e8492b" stroke-width="3"/>
+                <path d="M354 120 L362 134 L370 120 Z" fill="#e8492b"/>
+                <text x="372" y="92" font-family="IBM Plex Mono, monospace" font-size="11" fill="#e8492b">30 N</text>
+              </g>
+              <circle class="demo-ring" cx="184" cy="184" r="6"/>
+              <circle class="demo-dot" cx="184" cy="184" r="5.5"/>
+              <g class="demo-weak"><circle cx="184" cy="186" r="11"/><text x="104" y="214" font-family="Archivo, Arial, sans-serif" font-size="11">Weak spot: sharp inside corner</text></g>
+            </svg>
+            <div class="demo-drop"><strong>Drop an STL here</strong>or click to choose one</div>
+            <div class="demo-legend"><span class="ramp"></span> blue low, red high</div>
+          </div>
+          <div class="demo-stats"><span>Size <b>62 × 40 × 51 mm</b></span><span>Triangles <b>2,412</b></span><span>Volume <b>18.6 cm³</b></span></div>
+
+          <!-- lower panel: Check a part -->
+          <div class="demo-panel demo-chat" data-for="check">
+            <div class="demo-log">
+              <p class="demo-msg demo-q"><span class="who">You, at the picked point</span><span class="txt"></span></p>
+              <p class="demo-msg demo-a"><span class="who">STL Slapper</span><span class="txt"></span></p>
+            </div>
+            <div class="demo-pill"><i></i>Picked point at 12.0, 4.0, 3.0 mm</div>
+            <div class="demo-ask"><span class="demo-input" data-ph="Ask a question"></span><span class="demo-btn">Ask</span></div>
+          </div>
+
+          <!-- lower panel: Analyze a part -->
+          <div class="demo-panel demo-form" data-for="analyze">
+            <div class="demo-step demo-qs">
+              <div class="demo-row"><label>How will you make it?</label><span class="demo-field" data-v="3D print (FDM)"></span></div>
+              <div class="demo-row"><label>Filament or material</label><span class="demo-field" data-v="PETG"></span></div>
+              <div class="demo-row"><label>What does it do?</label><span class="demo-field demo-type" data-v="Wall bracket that holds a 3 kg speaker"></span></div>
+            </div>
+            <div class="demo-step demo-bc">
+              <p class="demo-label">Where it's held and pushed</p>
+              <div class="demo-btns"><span class="demo-btn plain b-held">Held here</span><span class="demo-btn plain b-push">Pushed here</span><span class="demo-btn b-run">Run stress simulation</span></div>
+              <ul class="demo-list"><li class="li-held"><em class="t-held">Held</em> back face, fixed</li><li class="li-push"><em class="t-push">Pushed</em> end of the plate, 30 N down</li></ul>
+            </div>
+            <div class="demo-step demo-out">
+              <div class="demo-kpis">
+                <div><span class="badge b-sim">Simulated</span><small>Highest stress</small><b data-to="18.4" data-unit=" MPa">0</b></div>
+                <div><span class="badge b-sim">Simulated</span><small>Breaks at about</small><b data-to="210" data-unit=" N">0</b></div>
+                <div><span class="badge b-sim">Simulated</span><small>Safety factor at 30 N</small><b data-to="7.0" data-unit="">0</b></div>
+              </div>
+              <p class="demo-fix"><span class="sev">Problem</span> Sharp inside corner. Add a 3 mm fillet or a rib along the back.</p>
+            </div>
+          </div>
+          <span class="demo-chip">bracket.stl</span>
+          <span class="demo-cursor" aria-hidden="true"><svg viewBox="0 0 20 24"><path d="M2 2 L2 19 L6.5 14.8 L9.6 21.5 L12.6 20.2 L9.6 13.6 L15.5 13.4 Z" fill="#16202a" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
+        </div>
       </figure>
     </div></div>
 

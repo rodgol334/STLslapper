@@ -1,0 +1,143 @@
+/* STL Slapper motion.
+   Loading screen, page transitions, scroll reveals and small hover moves. It only adds movement:
+   colours, type and layout stay in style.css. Everything here is switched off for people who ask
+   their system for reduced motion. server/app/main.py inlines this file into every page. */
+:root {
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-in-out: cubic-bezier(.76, 0, .24, 1);
+}
+
+/* ---------- loading screen and page curtain
+   The head script adds .sl-boot to <html> before anything paints, so the page never flashes
+   unstyled behind the loader. */
+html.sl-boot body { overflow: hidden; }
+html.sl-boot::after { content: ""; position: fixed; inset: 0; background: var(--ink); z-index: 9998; }
+html.sl-ready::after { display: none; }
+
+.sl-loader { position: fixed; inset: 0; z-index: 9999; background: var(--ink); color: #fff; display: grid; place-items: center;
+  transition: transform .9s var(--ease-in-out); will-change: transform; }
+.sl-loader.out { transform: translateY(-100%); }
+.sl-loader.out .sl-stage { opacity: 0; transform: translateY(-40px); }
+.sl-stage { display: grid; justify-items: center; gap: 18px; transition: opacity .4s ease, transform .6s var(--ease-in-out); }
+.sl-mark { width: 260px; height: auto; overflow: visible; }
+.sl-mark path, .sl-mark ellipse { fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round;
+  stroke-dasharray: 1; stroke-dashoffset: 1; animation: sl-draw 1s var(--ease-out) forwards; }
+.sl-mark path:nth-child(2) { animation-delay: .1s; } .sl-mark path:nth-child(3) { animation-delay: .18s; }
+.sl-mark path:nth-child(4) { animation-delay: .26s; } .sl-mark path:nth-child(5) { animation-delay: .34s; }
+.sl-mark path:nth-child(6) { animation-delay: .42s; } .sl-mark ellipse { animation-delay: .5s; }
+.sl-mark circle { fill: var(--accent); transform-origin: center; transform-box: fill-box; transform: scale(0);
+  animation: sl-pop .5s var(--ease-out) .75s forwards; }
+.sl-mark .ring { fill: none; stroke: var(--accent); stroke-width: 1.5; transform: scale(1); opacity: 0;
+  animation: sl-ring 1.4s ease-out 1s infinite; }
+.sl-word { font-weight: 800; font-size: 40px; font-stretch: 115%; letter-spacing: -0.02em; overflow: hidden; line-height: 1.1; }
+.sl-word span { display: inline-block; transform: translateY(110%); animation: sl-up .8s var(--ease-out) forwards; }
+.sl-word span.dot { color: var(--accent); }
+.sl-count { position: absolute; right: 28px; bottom: 22px; font-family: var(--mono); font-size: 13px; color: #9aa7b4; letter-spacing: .08em; }
+.sl-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--accent);
+  transform: scaleX(0); transform-origin: left; }
+.sl-tag { position: absolute; left: 28px; bottom: 22px; font-family: var(--mono); font-size: 13px; color: #9aa7b4; letter-spacing: .08em; }
+
+/* the short curtain used between pages after the first load */
+.sl-curtain { position: fixed; inset: 0; z-index: 9999; background: var(--ink); pointer-events: none;
+  transform: translateY(0); transition: transform .7s var(--ease-in-out); }
+.sl-curtain.out { transform: translateY(-100%); }
+.sl-curtain.cover { transform: translateY(100%); }
+.sl-curtain.cover.in { transform: translateY(0); transition-duration: .5s; }
+.sl-curtain .sl-curtain-word { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff;
+  font-weight: 800; font-size: 22px; font-stretch: 115%; opacity: 0; transition: opacity .25s ease .15s; }
+.sl-curtain.in .sl-curtain-word { opacity: 1; }
+.sl-curtain-word span { color: var(--accent); }
+
+@keyframes sl-draw { to { stroke-dashoffset: 0; } }
+@keyframes sl-pop { to { transform: scale(1); } }
+@keyframes sl-ring { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
+@keyframes sl-up { to { transform: translateY(0); } }
+
+/* ---------- scroll progress */
+.sl-progress { position: fixed; top: 0; left: 0; height: 3px; width: 100%; background: var(--accent); z-index: 60;
+  transform: scaleX(0); transform-origin: left; pointer-events: none; }
+
+/* ---------- header that tucks away on scroll down and comes back on scroll up (content pages only) */
+html.sl-sticky .site-head { position: sticky; top: 0; z-index: 50; background: rgba(255, 255, 255, .92);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px); backdrop-filter: saturate(1.4) blur(10px);
+  transition: transform .45s var(--ease-out), border-color .3s ease; }
+html.sl-sticky .site-head.tucked { transform: translateY(-100%); }
+html.sl-sticky .site-head.scrolled { border-bottom-color: var(--line-strong); }
+
+/* nav links: underline slides in from the left */
+.site-nav a:not(.nav-cta) { position: relative; }
+.site-nav a:not(.nav-cta)::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; background: var(--accent);
+  transform: scaleX(0); transform-origin: right; transition: transform .4s var(--ease-out); }
+.site-nav a:not(.nav-cta):hover::after { transform: scaleX(1); transform-origin: left; }
+.site-nav a:not(.nav-cta)[aria-current="page"] { text-decoration: none; }
+.site-nav a:not(.nav-cta)[aria-current="page"]::after { transform: scaleX(1); }
+.site-nav a.nav-cta { transition: background-color .2s ease, transform .3s var(--ease-out); }
+.site-nav a.nav-cta:hover { transform: translateY(-1px); }
+
+/* ---------- hero: headline rises in word by word, then the rest follows */
+.sl-split .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
+.sl-split .w > span { display: inline-block; transform: translateY(105%); transition: transform 1s var(--ease-out);
+  transition-delay: calc(var(--i) * 55ms + var(--base, 0ms)); }
+.sl-play .sl-split .w > span { transform: translateY(0); }
+
+.sl-hero-fade { opacity: 0; transform: translateY(18px); transition: opacity .9s ease, transform 1s var(--ease-out);
+  transition-delay: var(--d, 0ms); }
+.sl-play .sl-hero-fade { opacity: 1; transform: none; }
+
+/* ---------- scroll reveals */
+[data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity .8s ease, transform 1s var(--ease-out);
+  transition-delay: calc(var(--stagger, 0) * 90ms); }
+[data-reveal].in { opacity: 1; transform: none; }
+/* after the reveal, the delay must not slow down hover moves */
+[data-reveal].settled { transition-delay: 0ms; }
+
+/* section titles get a short accent rule that grows in */
+.block h2[data-reveal]::after { content: ""; display: block; width: 44px; height: 3px; background: var(--accent); margin-top: 12px;
+  transform: scaleX(0); transform-origin: left; transition: transform .9s var(--ease-out) .25s; }
+.block h2[data-reveal].in::after { transform: scaleX(1); }
+
+/* step numbers count up from below */
+.steps li[data-reveal]::before { transform: translateY(14px); opacity: 0; transition: transform .9s var(--ease-out), opacity .6s ease;
+  transition-delay: calc(var(--stagger, 0) * 90ms + 150ms); }
+.steps li[data-reveal].in::before { transform: none; opacity: 1; }
+
+/* ---------- hover moves */
+.ask { transition: transform .5s var(--ease-out), border-color .2s ease, opacity .8s ease; }
+.ask:hover { transform: translateY(-4px); }
+.ask .icon svg { transition: transform .6s var(--ease-out); }
+.ask:hover .icon svg { transform: scale(1.12) rotate(-4deg); }
+.ask .go { transition: letter-spacing .4s var(--ease-out); }
+.ask:hover .go { letter-spacing: .02em; }
+.btn { transition: background-color .2s ease, border-color .2s ease, transform .3s var(--ease-out); }
+.btn:not(:disabled):hover { transform: translateY(-2px); }
+.btn:not(:disabled):active { transform: translateY(0); }
+footer a { transition: color .2s ease; }
+
+/* ---------- loading states inside the tools
+   A status that ends in "…" (Saving…, Meshing and solving…) gets a moving bar under its panel head. */
+.panel-head { position: relative; }
+.panel-head.sl-busy::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent); background-size: 40% 100%; background-repeat: no-repeat;
+  animation: sl-scan 1.2s var(--ease-in-out) infinite; }
+.state.sl-busy::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 7px; vertical-align: -1px;
+  border: 2px solid var(--line-strong); border-top-color: var(--accent); border-radius: 50%; animation: sl-spin .8s linear infinite; }
+@keyframes sl-scan { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+@keyframes sl-spin { to { transform: rotate(360deg); } }
+
+/* panels that appear after a run slide in instead of popping */
+.panel.results:not([hidden]) { animation: sl-rise .8s var(--ease-out); }
+.findings li { animation: sl-rise .6s var(--ease-out) both; }
+.findings li:nth-child(2) { animation-delay: .05s; } .findings li:nth-child(3) { animation-delay: .1s; }
+.findings li:nth-child(4) { animation-delay: .15s; } .findings li:nth-child(n+5) { animation-delay: .2s; }
+.msg { animation: sl-rise .5s var(--ease-out) both; }
+@keyframes sl-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+/* ---------- reduced motion: show everything at once */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html.sl-boot::after, .sl-loader, .sl-curtain { display: none !important; }
+  html.sl-boot body { overflow: auto; }
+  [data-reveal], .sl-hero-fade { opacity: 1 !important; transform: none !important; }
+  .sl-split .w > span, .steps li[data-reveal]::before { transform: none !important; opacity: 1 !important; }
+  .block h2[data-reveal]::after { transform: scaleX(1) !important; }
+}
