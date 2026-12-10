@@ -344,7 +344,17 @@ def page(name: str) -> HTMLResponse:
         html = f.read()
     with open(os.path.join(WEB_DIR, "style.css"), encoding="utf-8") as f:
         css = f.read()
-    html = html.replace(STYLE_LINK, f"<style>\n{css}\n</style>\n  {NGROK_FETCH_HEADER}", 1)
+    # motion.css and motion.js (loading screen, page transitions, scroll reveals) are inlined
+    # for the same reason as style.css.
+    with open(os.path.join(WEB_DIR, "motion.css"), encoding="utf-8") as f:
+        motion_css = f.read()
+    with open(os.path.join(WEB_DIR, "motion.js"), encoding="utf-8") as f:
+        motion_js = f.read()
+    html = html.replace(
+        STYLE_LINK,
+        f"<style>\n{css}\n{motion_css}\n</style>\n  {NGROK_FETCH_HEADER}\n  <script>\n{motion_js}\n</script>",
+        1,
+    )
     return HTMLResponse(html)
 
 
