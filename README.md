@@ -1,4 +1,4 @@
-# STLslapper
+# STLsmasher
 
 Upload an STL, say what the part has to do, mark where it is held and loaded, and get rule-based geometry checks (weak spots, wall thickness, holes, printability and manufacturability). Then ask Gemini questions about the part. The server runs in Docker and can be exposed to the internet through an ngrok tunnel.
 
